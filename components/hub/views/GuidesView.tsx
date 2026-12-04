@@ -24,7 +24,7 @@ import { GuideChecklist } from "@/components/hub/ui/GuideChecklist";
 import { PhoneLinkedText } from "@/components/hub/ui/PhoneLinkedText";
 import { SectionHeader } from "@/components/hub/ui/SectionHeader";
 import { useCopyFeedback } from "@/components/hub/ui/useCopyFeedback";
-import { parseGuideSteps, tallyByField } from "@/lib/format";
+import { isSafeHttpUrl, parseGuideSteps, tallyByField } from "@/lib/format";
 import { useGuideProgress } from "@/lib/guide-progress";
 import { formatRecordHash, type HubRecordRef } from "@/lib/hub-records";
 import type { StudentActionGuideRecord } from "@/types/hub";
@@ -367,8 +367,7 @@ export function GuidesView({
         <motion.div layout className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {filteredGuides.map((guide) => {
             const rawUrl = guide.Official_URL.trim();
-            const isHttp =
-              rawUrl.startsWith("http://") || rawUrl.startsWith("https://");
+            const isHttp = isSafeHttpUrl(rawUrl);
             const isCopied = copiedKey === guide.Guide_ID;
 
             return (

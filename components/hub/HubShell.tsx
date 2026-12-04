@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { MotionConfig, motion } from "framer-motion";
-import { Database, ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 import { AdminMaintenanceModal } from "@/components/hub/AdminMaintenanceModal";
 import { CommandSearchModal } from "@/components/hub/CommandSearchModal";
 import { HeroSection, type QuickChipItem } from "@/components/hub/HeroSection";
@@ -188,24 +187,56 @@ export function HubShell({ data }: HubShellProps) {
   // Sync URL hash & browser Back/Forward navigation (supports #view?id=RECORD_ID)
   useEffect(() => {
     function syncFromLocation() {
+      const rawHash = window.location.hash.replace(/^#/, "").trim();
+
+      // Allow skip-to-main-content focus anchor without resetting active tab
+      if (rawHash === "hub-panel") {
+        return;
+      }
+
       const { view, recordId } = parseHubHash(window.location.hash);
 
       if (recordId) {
         const matched = findRecordById({ clubs, pathways, guides }, recordId);
         if (matched) {
-          const targetView = view ?? KIND_TO_VIEW[matched.kind];
+          const targetView = KIND_TO_VIEW[matched.kind];
+          const canonicalHash = formatRecordHash(matched);
           setActiveView(targetView);
           setPreviewRecord(matched);
+          if (window.location.hash !== canonicalHash) {
+            window.history.replaceState(
+              null,
+              "",
+              `${window.location.pathname}${window.location.search}${canonicalHash}`,
+            );
+          }
           return;
         }
       }
 
       if (view) {
+        const cleanHash = view === "overview" ? "" : `#${view}`;
         setActiveView(view);
         setPreviewRecord(null);
-      } else if (!window.location.hash.replace(/^#/, "").trim()) {
-        setActiveView("overview");
-        setPreviewRecord(null);
+        if (window.location.hash !== cleanHash) {
+          window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}${window.location.search}${cleanHash}`,
+          );
+        }
+        return;
+      }
+
+      // Unknown or empty hash: fall back cleanly to Overview and strip invalid hash fragments
+      setActiveView("overview");
+      setPreviewRecord(null);
+      if (window.location.hash !== "") {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}`,
+        );
       }
     }
 
@@ -377,21 +408,8 @@ export function HubShell({ data }: HubShellProps) {
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-gold/50 bg-gold-light px-3 py-1.5 font-bold text-navy-dark transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
               >
                 <Sparkles className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
-                <span>
-                  How Maintenance &amp; Safety Works (Admin &amp; CMS Info)
-                </span>
+                <span>How Maintenance &amp; Safety Works</span>
               </button>
-
-              <Link
-                href="/verify"
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200 bg-surface px-3 py-1.5 font-semibold text-navy transition hover:border-gold hover:bg-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              >
-                <Database
-                  className="h-3.5 w-3.5 text-gold"
-                  aria-hidden="true"
-                />
-                <span>CMS Data Verification (/verify)</span>
-              </Link>
             </div>
           </div>
         </footer>

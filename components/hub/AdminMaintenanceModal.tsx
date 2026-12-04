@@ -210,7 +210,7 @@ export function AdminMaintenanceModal({
                       className="h-3.5 w-3.5 text-gold"
                       aria-hidden="true"
                     />
-                    <span>Open /verify Diagnostics</span>
+                    <span>Admin / Developer Sync Diagnostics (/verify)</span>
                     <ArrowRight
                       className="h-3.5 w-3.5 text-gold"
                       aria-hidden="true"
@@ -579,7 +579,7 @@ export function AdminMaintenanceModal({
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-2 text-xs font-bold text-navy transition hover:border-gold hover:bg-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
-                  <span>Inspect Live Schema (/verify)</span>
+                  <span>Admin / Developer Sync Diagnostics (/verify)</span>
                 </Link>
 
                 <button

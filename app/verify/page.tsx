@@ -1,17 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Compass, GraduationCap, Users } from "lucide-react";
 import { DataPreviewTable } from "@/components/hub/DataPreviewTable";
 import { MetricCard } from "@/components/hub/MetricCard";
 import { StatusBanner } from "@/components/hub/StatusBanner";
-import { tallyByField } from "@/lib/format";
+import { maskSpreadsheetId, tallyByField } from "@/lib/format";
 import { getActiveSpreadsheetId, getAllHubData } from "@/lib/sheets";
 import { CLUB_COLUMNS, GUIDE_COLUMNS, PATHWAY_COLUMNS } from "@/types/hub";
 
 export const revalidate = 60;
 
+export const metadata: Metadata = {
+  title: "Admin Sync Diagnostics (/verify) · PMHS Viking Hub",
+  description:
+    "Internal live Google Sheets CMS schema and sync verification diagnostics for PMHS Viking Hub maintainers.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export default async function VerifyPage() {
   const { clubs, pathways, guides, fetchedAt } = await getAllHubData();
-  const spreadsheetId = getActiveSpreadsheetId();
+  const maskedSpreadsheetId = maskSpreadsheetId(getActiveSpreadsheetId());
 
   const clubCategories = tallyByField(clubs, (c) => c.Category);
   const pathwayTracks = tallyByField(pathways, (p) => p.Track_Type);
@@ -35,7 +46,7 @@ export default async function VerifyPage() {
 
         <StatusBanner
           fetchedAt={fetchedAt}
-          spreadsheetId={spreadsheetId}
+          spreadsheetId={maskedSpreadsheetId}
           totalRecords={totalRecords}
         />
 

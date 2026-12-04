@@ -1,4 +1,5 @@
 import { CheckCircle2, ExternalLink, Table2 } from "lucide-react";
+import { isSafeHttpUrl } from "@/lib/format";
 import type { SheetTabName } from "@/types/hub";
 import { cn } from "@/lib/utils";
 
@@ -147,10 +148,7 @@ export function DataPreviewTable<T extends StringRecord<T>>({
                   {columns.map((col) => {
                     const value = String(row[col] ?? "").trim();
                     const isId = col === idField;
-                    const isUrl =
-                      col.endsWith("_URL") &&
-                      (value.startsWith("http://") ||
-                        value.startsWith("https://"));
+                    const isUrl = col.endsWith("_URL") && isSafeHttpUrl(value);
                     const isBadge = badgeSet.has(col);
                     const isLongText = LONG_TEXT_COLUMNS.has(col);
                     const isMediumText = MEDIUM_TEXT_COLUMNS.has(col);

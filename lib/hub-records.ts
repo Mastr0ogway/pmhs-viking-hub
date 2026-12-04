@@ -1,3 +1,4 @@
+import { cleanStudentDescription } from "@/lib/format";
 import type {
   AcademicPathwayRecord,
   ClubRecord,
@@ -211,7 +212,7 @@ function getRecordCorpus(ref: HubRecordRef): string {
         ref.record.Category,
         ref.record.Advisor_Name,
         ref.record.Location_Room,
-        ref.record.Description,
+        cleanStudentDescription(ref.record.Description),
       ]
         .join(" ")
         .toLowerCase();

@@ -303,6 +303,36 @@ export function parsePhoneSegments(rawText: string): PhoneTextSegment[] {
   return segments.length > 0 ? segments : [{ type: "text", value: rawText }];
 }
 
+/**
+ * Strictly validates that a URL string is a well-formed `http:` or `https:` URL
+ * (rejecting `javascript:`, `data:`, `vbscript:`, relative paths, or malformed strings).
+ */
+export function isSafeHttpUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Masks a Google Spreadsheet ID for internal diagnostic displays (e.g., "••••qBqFVs")
+ * so the full 44-character ID is never rendered on screen.
+ */
+export function maskSpreadsheetId(spreadsheetId: string): string {
+  const trimmed = spreadsheetId.trim();
+  if (trimmed.length <= 6) {
+    return "••••••";
+  }
+  return `••••${trimmed.slice(-6)}`;
+}
+
 export function tallyByField<T>(
   records: readonly T[],
   selector: (item: T) => string,

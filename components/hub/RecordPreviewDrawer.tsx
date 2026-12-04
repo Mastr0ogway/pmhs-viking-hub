@@ -33,6 +33,7 @@ import { PhoneLinkedText } from "@/components/hub/ui/PhoneLinkedText";
 import { useCopyFeedback } from "@/components/hub/ui/useCopyFeedback";
 import { useDialogFocusTrap } from "@/components/hub/ui/useDialogFocusTrap";
 import {
+  isSafeHttpUrl,
   parseProgressionSteps,
   parseStructuredProgramList,
   parseStudentDescription,
@@ -677,9 +678,7 @@ export function RecordPreviewDrawer({
                   <div className="no-print border-t border-slate-200 bg-surface p-5">
                     {(() => {
                       const rawUrl = getRecordUrl(recordRef).trim();
-                      const isHttp =
-                        rawUrl.startsWith("http://") ||
-                        rawUrl.startsWith("https://");
+                      const isHttp = isSafeHttpUrl(rawUrl);
 
                       return (
                         <div className="space-y-3">

@@ -1,4 +1,5 @@
-import { Clock, Database, ExternalLink, ShieldCheck } from "lucide-react";
+import { Clock, Database, ShieldCheck } from "lucide-react";
+import { maskSpreadsheetId } from "@/lib/format";
 
 interface StatusBannerProps {
   fetchedAt: string;
@@ -18,7 +19,9 @@ export function StatusBanner({
     timeStyle: "medium",
   }).format(parsedDate);
 
-  const sheetViewUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
+  const maskedSheetId = spreadsheetId.startsWith("••••")
+    ? spreadsheetId
+    : maskSpreadsheetId(spreadsheetId);
 
   return (
     <header className="relative overflow-hidden rounded-2xl border border-[#002855]/20 bg-[#002855] text-white shadow-lg">
@@ -103,18 +106,9 @@ export function StatusBanner({
                 <Database className="h-3.5 w-3.5 text-[#EAAA00]" />
                 Sheet ID
               </span>
-              <a
-                href={sheetViewUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={spreadsheetId}
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#EAAA00] underline-offset-2 hover:underline"
-              >
-                <span>
-                  {spreadsheetId.slice(0, 10)}&hellip;{spreadsheetId.slice(-6)}
-                </span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <span className="font-mono text-[11px] font-semibold text-[#EAAA00]">
+                {maskedSheetId}
+              </span>
             </div>
           </div>
         </div>
