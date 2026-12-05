@@ -390,13 +390,17 @@ export function AdminMaintenanceModal({
                         className="h-4 w-4 text-gold"
                         aria-hidden="true"
                       />
-                      <span>Public Read-Only · Zero Logins or Cookies</span>
+                      <span>
+                        Public Read-Only · Cookie-Free Analytics
+                      </span>
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                      Requires no student logins, accounts, or cookies.
-                      Visitors&apos; browsers never contact Google Sheets
-                      directly—the server fetches and caches the public CSV
-                      tabs.
+                      Requires no student logins, accounts, or cookies, and
+                      visitors&apos; browsers never contact Google Sheets
+                      directly. Aggregate, cookie-free pageview analytics
+                      (Vercel Web Analytics) are used to measure which sections
+                      help students most—with zero cookies, zero cross-site
+                      tracking, and zero personal data collected.
                     </p>
                   </div>
 

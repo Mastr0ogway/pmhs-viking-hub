@@ -4,15 +4,17 @@ import { findHighlightRanges } from "@/lib/search";
 interface HighlightedTextProps {
   text: string;
   terms: readonly string[];
+  prefixTerms?: readonly string[];
   className?: string;
 }
 
 export function HighlightedText({
   text,
   terms,
+  prefixTerms = [],
   className,
 }: HighlightedTextProps) {
-  const ranges = findHighlightRanges(text, terms);
+  const ranges = findHighlightRanges(text, terms, prefixTerms);
   if (ranges.length === 0) {
     return <span className={className}>{text}</span>;
   }

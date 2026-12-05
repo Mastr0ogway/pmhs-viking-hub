@@ -113,6 +113,7 @@ export function CommandSearchModal({
         snippetFieldLabel: "Key Rule",
         score: 1,
         matchedTerms: [],
+        prefixTerms: [],
       };
     });
 
@@ -128,6 +129,7 @@ export function CommandSearchModal({
         snippetFieldLabel: "Prerequisites",
         score: 1,
         matchedTerms: [],
+        prefixTerms: [],
       };
     });
 
@@ -151,8 +153,8 @@ export function CommandSearchModal({
 
   const resultGroups = useMemo<SearchResultGroup[]>(() => {
     if (!trimmedQuery) return starterGroups;
-    return searchHub(searchIndex, trimmedQuery);
-  }, [searchIndex, starterGroups, trimmedQuery]);
+    return searchHub(searchIndex, query);
+  }, [searchIndex, starterGroups, trimmedQuery, query]);
 
   const flatItems = useMemo<SearchResultItem[]>(
     () => resultGroups.flatMap((group) => group.items),
@@ -418,6 +420,7 @@ export function CommandSearchModal({
                                       <HighlightedText
                                         text={item.title}
                                         terms={item.matchedTerms}
+                                        prefixTerms={item.prefixTerms}
                                       />
                                     </span>
                                     <CategoryPill
@@ -431,6 +434,7 @@ export function CommandSearchModal({
                                     <HighlightedText
                                       text={item.subtitle}
                                       terms={item.matchedTerms}
+                                      prefixTerms={item.prefixTerms}
                                     />
                                   </p>
 
@@ -442,6 +446,7 @@ export function CommandSearchModal({
                                       <HighlightedText
                                         text={item.snippet}
                                         terms={item.matchedTerms}
+                                        prefixTerms={item.prefixTerms}
                                       />
                                     </p>
                                   )}

@@ -318,14 +318,14 @@ export function HubShell({ data }: HubShellProps) {
           id="hub-panel"
           role="tabpanel"
           aria-labelledby={`hub-tab-${activeView}`}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
           <motion.div
             key={activeView}
             initial={{ opacity: 1, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="space-y-10"
+            className="space-y-8"
           >
             {activeView === "overview" && (
               <>

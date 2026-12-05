@@ -57,8 +57,8 @@ export function Navbar({
   }> = [
     {
       id: "overview",
-      label: "Overview",
-      shortLabel: "Overview",
+      label: "Home",
+      shortLabel: "Home",
       icon: LayoutGrid,
     },
     {
@@ -71,14 +71,14 @@ export function Navbar({
     {
       id: "pathways",
       label: "Academic Pathways",
-      shortLabel: "Pathways",
+      shortLabel: "Academics",
       count: pathwayCount,
       icon: GraduationCap,
     },
     {
       id: "guides",
-      label: "How Do I...? Guides",
-      shortLabel: "Guides",
+      label: "How-To Guides",
+      shortLabel: "How-To Guides",
       count: guideCount,
       icon: Compass,
     },
@@ -110,15 +110,18 @@ export function Navbar({
   return (
     <>
       {/* 1. Top Institutional Utility Bar */}
-      <div className="no-print border-b border-white/10 bg-navy-dark text-xs text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 font-semibold tracking-tight text-white">
-              <Shield className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+      <div className="no-print border-b border-white/10 bg-navy-dark text-[11px] text-white sm:text-xs">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 truncate font-semibold tracking-tight text-white">
+              <Shield
+                className="h-3.5 w-3.5 shrink-0 text-gold"
+                aria-hidden="true"
+              />
               <span className="hidden sm:inline">
-                Pittsford Mendon High School · Student &amp; Family Navigation Hub
+                Pittsford Mendon High School
               </span>
-              <span className="sm:hidden">PMHS · Viking Hub</span>
+              <span className="sm:hidden">PMHS</span>
             </span>
 
             <button
@@ -127,25 +130,26 @@ export function Navbar({
               aria-haspopup="dialog"
               aria-label="Live Synced — Open How Maintenance & Safety Works (Admin & CMS Info)"
               title={`Connected to live PMHS Google Sheet CMS · Last synced ${easternTime} ET · Click for Admin & Safety Info`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-navy/80 px-2.5 py-0.5 text-[11px] font-semibold text-gold transition hover:border-gold hover:bg-gold hover:text-navy-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gold/40 bg-navy/80 px-2 py-0.5 text-[11px] font-semibold text-gold transition hover:border-gold hover:bg-gold hover:text-navy-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
               </span>
               <span>Live Synced</span>
               <Info className="h-3 w-3 opacity-85" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
             <a
               href="https://mhs.pittsfordschools.org"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-slate-200 transition hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <span>Official MHS Site</span>
+              <span className="hidden sm:inline">Official MHS Site</span>
+              <span className="sm:hidden">MHS Site</span>
               <span aria-hidden="true">↗</span>
             </a>
 
@@ -160,7 +164,10 @@ export function Navbar({
               className="inline-flex items-center gap-1 font-medium text-slate-200 transition hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <span>Infinite Campus</span>
-              <ExternalLink className="hidden h-3 w-3 sm:inline" aria-hidden="true" />
+              <ExternalLink
+                className="hidden h-3 w-3 sm:inline"
+                aria-hidden="true"
+              />
               <span className="sm:hidden" aria-hidden="true">
                 ↗
               </span>
@@ -321,7 +328,7 @@ export function Navbar({
                     )}
                     aria-hidden="true"
                   />
-                  <span>{item.label}</span>
+                  <span className="whitespace-nowrap">{item.shortLabel}</span>
                   {typeof item.count === "number" && (
                     <span
                       className={cn(

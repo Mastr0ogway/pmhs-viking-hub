@@ -25,6 +25,7 @@ export interface SearchResultItem {
   snippetFieldLabel: string;
   score: number;
   matchedTerms: string[];
+  prefixTerms: string[];
 }
 
 export interface SearchResultGroup {
@@ -135,10 +136,8 @@ export const SEARCH_ALIASES: ReadonlyArray<{
 export const QUICK_SEARCHES = [
   { label: "Working Papers", query: "working papers" },
   { label: "Course Acceleration", query: "course acceleration" },
-  { label: "Community Service (Room 252A)", query: "community service" },
-  { label: "Model UN", query: "model un" },
+  { label: "Community Service", query: "community service" },
   { label: "EMCC / BOCES", query: "boces" },
-  { label: "College Transcripts", query: "transcripts" },
 ] as const;
 
 const SHORT_WHOLE_WORD_TERMS = new Set<string>([
@@ -244,13 +243,16 @@ export function buildSearchIndex(
 
 interface QueryTermGroup {
   variants: string[];
+  isActivePrefix: boolean;
 }
 
 function buildQueryGroups(rawQuery: string): QueryTermGroup[] {
+  const endsWithWhitespace = /\s$/.test(rawQuery);
   let remaining = normalizeSearchText(rawQuery);
   if (!remaining) return [];
 
   const groups: QueryTermGroup[] = [];
+  let tailConsumedByPhrase = false;
 
   // 1. Extract known multi-word alias phrases first (longest first)
   const phraseEntries: Array<{ phrase: string; expandsTo: readonly string[] }> = [];
@@ -268,21 +270,36 @@ function buildQueryGroups(rawQuery: string): QueryTermGroup[] {
     const padded = ` ${remaining} `;
     const target = ` ${phrase} `;
     if (padded.includes(target)) {
+      if (remaining === phrase || remaining.endsWith(` ${phrase}`)) {
+        tailConsumedByPhrase = true;
+      }
       const variantSet = new Set<string>([
         phrase,
         ...expandsTo.map((e) => normalizeSearchText(e)),
       ]);
-      groups.push({ variants: Array.from(variantSet).filter(Boolean) });
+      groups.push({
+        variants: Array.from(variantSet).filter(Boolean),
+        isActivePrefix: false,
+      });
       remaining = padded.replace(target, " ").trim().replace(/\s+/g, " ");
     }
   }
 
   // 2. Split remaining words into individual token groups
   const tokens = remaining ? remaining.split(" ").filter(Boolean) : [];
-  for (const token of tokens) {
-    if (token === "and" || token === "or" || token === "the") {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const isActivePrefix =
+      !endsWithWhitespace && !tailConsumedByPhrase && i === tokens.length - 1;
+
+    if (
+      !isActivePrefix &&
+      tokens.length + groups.length > 1 &&
+      (token === "and" || token === "or" || token === "the")
+    ) {
       continue;
     }
+
     const variantSet = new Set<string>([token]);
     for (const entry of SEARCH_ALIASES) {
       const normalizedTerms = entry.terms.map((t) => normalizeSearchText(t));
@@ -292,7 +309,10 @@ function buildQueryGroups(rawQuery: string): QueryTermGroup[] {
         }
       }
     }
-    groups.push({ variants: Array.from(variantSet).filter(Boolean) });
+    groups.push({
+      variants: Array.from(variantSet).filter(Boolean),
+      isActivePrefix,
+    });
   }
 
   return groups;
@@ -301,11 +321,9 @@ function buildQueryGroups(rawQuery: string): QueryTermGroup[] {
 function scoreVariantInField(
   variant: string,
   field: IndexedField,
+  isActivePrefix: boolean,
 ): number {
   if (!variant || !field.normText) return 0;
-
-  const isShortWholeWord =
-    variant.length <= 2 || SHORT_WHOLE_WORD_TERMS.has(variant);
 
   if (variant.includes(" ")) {
     // Multi-word phrase variant
@@ -319,24 +337,28 @@ function scoreVariantInField(
     return 0;
   }
 
-  if (isShortWholeWord) {
+  const isCompletedShortWord =
+    !isActivePrefix &&
+    (variant.length <= 3 || SHORT_WHOLE_WORD_TERMS.has(variant));
+
+  if (isCompletedShortWord) {
     if (field.words.includes(variant)) {
-      return field.weight * 1.6;
+      return field.weight * (field.normText === variant ? 2.0 : 1.6);
     }
     return 0;
   }
 
-  // Exact word match
+  // Exact word match (ranks above prefix match)
   if (field.words.includes(variant)) {
     return field.weight * (field.normText === variant ? 2.0 : 1.5);
   }
 
-  // Word-prefix match
+  // Word-prefix match (allows active short tokens like "u", "p", "e", "mo", "ro", "ch" to match word starts cleanly)
   if (field.words.some((w) => w.startsWith(variant))) {
     return field.weight * 1.25;
   }
 
-  // Substring match for 4+ char terms
+  // Mid-word substring match only for 4+ char terms
   if (variant.length >= 4 && field.normText.includes(variant)) {
     return field.weight * 1.0;
   }
@@ -344,18 +366,16 @@ function scoreVariantInField(
   return 0;
 }
 
-function buildSnippet(rawText: string, matchedTerms: string[]): string {
+function buildSnippet(
+  rawText: string,
+  matchedTerms: string[],
+  prefixTerms: string[],
+): string {
   const clean = rawText.trim();
   if (!clean) return "";
 
-  const lower = clean.toLowerCase();
-  let earliestIndex = -1;
-  for (const term of matchedTerms) {
-    const idx = lower.indexOf(term.toLowerCase());
-    if (idx !== -1 && (earliestIndex === -1 || idx < earliestIndex)) {
-      earliestIndex = idx;
-    }
-  }
+  const ranges = findHighlightRanges(clean, matchedTerms, prefixTerms);
+  const earliestIndex = ranges[0]?.start ?? -1;
 
   if (earliestIndex <= 28 || clean.length <= 120) {
     return clean.length > 130 ? `${clean.slice(0, 127).trimEnd()}…` : clean;
@@ -381,6 +401,7 @@ export function searchHub(
     let totalScore = 0;
     let allGroupsMatched = true;
     const matchedTermsSet = new Set<string>();
+    const prefixTermsSet = new Set<string>();
     let bestNonTitleField: IndexedField | null = null;
     let bestNonTitleScore = 0;
 
@@ -390,7 +411,11 @@ export function searchHub(
 
       for (const field of doc.fields) {
         for (const variant of group.variants) {
-          const score = scoreVariantInField(variant, field);
+          const score = scoreVariantInField(
+            variant,
+            field,
+            group.isActivePrefix,
+          );
           if (score > bestGroupScore) {
             bestGroupScore = score;
             bestVariant = variant;
@@ -410,8 +435,13 @@ export function searchHub(
       totalScore += bestGroupScore;
       if (bestVariant) {
         matchedTermsSet.add(bestVariant);
+        if (group.isActivePrefix && !bestVariant.includes(" ")) {
+          prefixTermsSet.add(bestVariant);
+        }
         for (const part of bestVariant.split(" ")) {
-          if (part.length >= 2) matchedTermsSet.add(part);
+          if (part.length >= 2) {
+            matchedTermsSet.add(part);
+          }
         }
       }
     }
@@ -419,6 +449,7 @@ export function searchHub(
     if (!allGroupsMatched) continue;
 
     const matchedTerms = Array.from(matchedTermsSet);
+    const prefixTerms = Array.from(prefixTermsSet);
     const snippetSource = bestNonTitleField?.rawText || doc.defaultSnippet;
     const snippetFieldLabel = bestNonTitleField?.label || "Summary";
 
@@ -428,10 +459,11 @@ export function searchHub(
       title: doc.title,
       category: doc.category,
       subtitle: doc.subtitle,
-      snippet: buildSnippet(snippetSource, matchedTerms),
+      snippet: buildSnippet(snippetSource, matchedTerms, prefixTerms),
       snippetFieldLabel,
       score: totalScore,
       matchedTerms,
+      prefixTerms,
     });
   }
 
@@ -458,18 +490,25 @@ export function searchHub(
 export function findHighlightRanges(
   text: string,
   terms: readonly string[],
+  prefixTerms: readonly string[] = [],
 ): HighlightRange[] {
   if (!text || terms.length === 0) return [];
 
   const lowerText = text.toLowerCase();
+  const prefixSet = new Set(
+    prefixTerms.map((t) => t.trim().toLowerCase()).filter(Boolean),
+  );
   const rawRanges: HighlightRange[] = [];
 
   for (const rawTerm of terms) {
     const term = rawTerm.trim().toLowerCase();
     if (!term) continue;
 
+    const isPrefixTerm = prefixSet.has(term);
     const requireWholeWord =
-      term.length <= 2 || SHORT_WHOLE_WORD_TERMS.has(term);
+      !isPrefixTerm &&
+      (term.length <= 3 || SHORT_WHOLE_WORD_TERMS.has(term));
+    const requireWordStart = isPrefixTerm || requireWholeWord;
 
     let pos = 0;
     while (pos < lowerText.length) {
@@ -477,10 +516,12 @@ export function findHighlightRanges(
       if (idx === -1) break;
 
       const end = idx + term.length;
-      if (requireWholeWord) {
+      if (requireWordStart) {
         const beforeOk = idx === 0 || !/[a-z0-9]/i.test(lowerText[idx - 1]);
         const afterOk =
-          end === lowerText.length || !/[a-z0-9]/i.test(lowerText[end]);
+          !requireWholeWord ||
+          end === lowerText.length ||
+          !/[a-z0-9]/i.test(lowerText[end]);
         if (beforeOk && afterOk) {
           rawRanges.push({ start: idx, end });
         }
