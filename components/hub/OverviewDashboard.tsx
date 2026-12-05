@@ -12,6 +12,7 @@ import { CategoryPill } from "@/components/hub/ui/CategoryPill";
 import { parseGuideSteps, tallyByField } from "@/lib/format";
 import { useGuideProgress } from "@/lib/guide-progress";
 import type { HubRecordRef, HubView } from "@/lib/hub-records";
+import type { PathfinderTopicSlug } from "@/lib/pathfinder";
 import type {
   AcademicPathwayRecord,
   ClubRecord,
@@ -23,6 +24,7 @@ interface OverviewDashboardProps {
   pathways: readonly AcademicPathwayRecord[];
   guides: readonly StudentActionGuideRecord[];
   onSelectView: (view: HubView) => void;
+  onOpenPathfinder: (topicSlug?: PathfinderTopicSlug) => void;
   onSelectClubCategory: (category: string) => void;
   onSelectPathwayTrack: (track: string) => void;
   onSelectGuideCategory: (category: string) => void;
@@ -31,11 +33,23 @@ interface OverviewDashboardProps {
 
 const MAX_PILLAR_HIGHLIGHTS = 3;
 
+const OVERVIEW_PATHFINDER_TOPICS: ReadonlyArray<{
+  slug: PathfinderTopicSlug;
+  label: string;
+}> = [
+  { slug: "engineering", label: "Engineering" },
+  { slug: "medicine", label: "Medicine" },
+  { slug: "business", label: "Business" },
+  { slug: "computer-science", label: "Computer Science" },
+  { slug: "arts-media", label: "Arts & Media" },
+];
+
 export function OverviewDashboard({
   clubs,
   pathways,
   guides,
   onSelectView,
+  onOpenPathfinder,
   onSelectClubCategory,
   onSelectPathwayTrack,
   onSelectGuideCategory,
@@ -254,6 +268,51 @@ export function OverviewDashboard({
               </button>
             </div>
           </article>
+        </div>
+      </section>
+
+      {/* Pathfinder Discovery Strip (Between Zone 1 & Zone 2) */}
+      <section
+        aria-label="Find Your Path Interest Explorer"
+        className="rounded-2xl border border-navy/15 bg-navy px-5 py-4 text-white shadow-sm sm:px-6 sm:py-5"
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold/40 bg-navy-dark text-gold">
+              <Compass className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-extrabold text-white sm:text-base">
+                Not sure where to start?
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-200 sm:text-sm">
+                Explore PMHS clubs, courses, and EMCC programs by your interests
+                &amp; career goals.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {OVERVIEW_PATHFINDER_TOPICS.map((topic) => (
+              <button
+                key={topic.slug}
+                type="button"
+                onClick={() => onOpenPathfinder(topic.slug)}
+                className="inline-flex min-h-[34px] items-center rounded-full border border-gold/35 bg-navy-dark/75 px-3 py-1 text-xs font-semibold text-white transition hover:border-gold hover:bg-gold hover:text-navy-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                {topic.label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => onOpenPathfinder()}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-gold px-3.5 py-1.5 text-xs font-extrabold text-navy-dark shadow-2xs transition hover:bg-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <span>Open Pathfinder</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </section>
 

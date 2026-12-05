@@ -5,10 +5,16 @@ import type {
   StudentActionGuideRecord,
 } from "@/types/hub";
 
-export type HubView = "overview" | "clubs" | "pathways" | "guides";
+export type HubView =
+  | "overview"
+  | "pathfinder"
+  | "clubs"
+  | "pathways"
+  | "guides";
 
 export const HUB_VIEWS: readonly HubView[] = [
   "overview",
+  "pathfinder",
   "clubs",
   "pathways",
   "guides",
@@ -101,25 +107,53 @@ export function getRecordSubtitle(ref: HubRecordRef): string {
 export interface ParsedHubHash {
   view: HubView | null;
   recordId: string | null;
+  topic: string | null;
+  query: string | null;
 }
 
 export function parseHubHash(rawHash: string): ParsedHubHash {
   const cleaned = rawHash.replace(/^#/, "").trim();
   if (!cleaned) {
-    return { view: null, recordId: null };
+    return { view: null, recordId: null, topic: null, query: null };
   }
   const [viewPart, queryPart] = cleaned.split("?");
   const normalizedView = viewPart?.trim().toLowerCase() ?? "";
   const view = isHubView(normalizedView) ? normalizedView : null;
   const params = new URLSearchParams(queryPart ?? "");
   const recordId = params.get("id")?.trim() || null;
-  return { view, recordId };
+  const topic = params.get("topic")?.trim().toLowerCase() || null;
+  const query = params.get("q")?.trim() || null;
+  return { view, recordId, topic, query };
 }
 
 export function formatRecordHash(ref: HubRecordRef): string {
   const view = KIND_TO_VIEW[ref.kind];
   const id = getRecordId(ref);
   return `#${view}?id=${encodeURIComponent(id)}`;
+}
+
+export function formatPathfinderHash(options: {
+  topic?: string | null;
+  query?: string | null;
+  recordId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  const trimmedQuery = options.query?.trim() ?? "";
+  const trimmedTopic = options.topic?.trim().toLowerCase() ?? "";
+  const trimmedId = options.recordId?.trim() ?? "";
+
+  if (trimmedQuery) {
+    params.set("q", trimmedQuery);
+  } else if (trimmedTopic) {
+    params.set("topic", trimmedTopic);
+  }
+
+  if (trimmedId) {
+    params.set("id", trimmedId);
+  }
+
+  const serialized = params.toString();
+  return serialized ? `#pathfinder?${serialized}` : "#pathfinder";
 }
 
 export function findRecordById(

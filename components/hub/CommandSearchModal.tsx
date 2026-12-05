@@ -29,6 +29,7 @@ import {
   getRecordTitle,
   type HubRecordKind,
   type HubRecordRef,
+  type HubView,
 } from "@/lib/hub-records";
 import {
   searchHub,
@@ -49,12 +50,36 @@ interface CommandSearchModalProps {
   onQueryChange: (nextQuery: string) => void;
   onClose: () => void;
   onSelectRecord: (ref: HubRecordRef) => void;
+  onSelectView: (view: HubView) => void;
   searchIndex: SearchIndex;
   quickChips: readonly QuickChipItem[];
   clubs: readonly ClubRecord[];
   pathways: readonly AcademicPathwayRecord[];
   guides: readonly StudentActionGuideRecord[];
 }
+
+interface NavJumpCommand {
+  id: string;
+  view: HubView;
+  title: string;
+  subtitle: string;
+  badge: string;
+}
+
+const EMPTY_QUERY_JUMP_COMMANDS: readonly NavJumpCommand[] = [
+  {
+    id: "jump-pathfinder",
+    view: "pathfinder",
+    title: "Find Your Path",
+    subtitle:
+      "Match your interests, strengths & career goals to live PMHS clubs, pathways & guides",
+    badge: "Explorer",
+  },
+];
+
+type PaletteFlatEntry =
+  | { type: "nav"; id: string; command: NavJumpCommand }
+  | { type: "record"; id: string; item: SearchResultItem };
 
 function KindIcon({
   kind,
@@ -79,6 +104,7 @@ export function CommandSearchModal({
   onQueryChange,
   onClose,
   onSelectRecord,
+  onSelectView,
   searchIndex,
   quickChips,
   clubs,
@@ -156,28 +182,49 @@ export function CommandSearchModal({
     return searchHub(searchIndex, query);
   }, [searchIndex, starterGroups, trimmedQuery, query]);
 
-  const flatItems = useMemo<SearchResultItem[]>(
-    () => resultGroups.flatMap((group) => group.items),
-    [resultGroups],
-  );
+  const showJumpCommands = !trimmedQuery;
+
+  const flatEntries = useMemo<PaletteFlatEntry[]>(() => {
+    const entries: PaletteFlatEntry[] = [];
+    if (showJumpCommands) {
+      for (const command of EMPTY_QUERY_JUMP_COMMANDS) {
+        entries.push({ type: "nav", id: command.id, command });
+      }
+    }
+    for (const group of resultGroups) {
+      for (const item of group.items) {
+        entries.push({ type: "record", id: item.id, item });
+      }
+    }
+    return entries;
+  }, [showJumpCommands, resultGroups]);
 
   const indexById = useMemo<Map<string, number>>(
-    () => new Map(flatItems.map((item, idx) => [item.id, idx])),
-    [flatItems],
+    () => new Map(flatEntries.map((entry, idx) => [entry.id, idx])),
+    [flatEntries],
   );
 
   const safeActiveIndex =
-    flatItems.length === 0
+    flatEntries.length === 0
       ? 0
-      : Math.min(activeIndex, Math.max(0, flatItems.length - 1));
+      : Math.min(activeIndex, Math.max(0, flatEntries.length - 1));
 
-  const activeItem = flatItems[safeActiveIndex] ?? null;
+  const activeEntry = flatEntries[safeActiveIndex] ?? null;
 
   useEffect(() => {
-    if (!open || !activeItem) return;
-    const el = optionRefs.current[activeItem.id];
+    if (!open || !activeEntry) return;
+    const el = optionRefs.current[activeEntry.id];
     el?.scrollIntoView({ block: "nearest" });
-  }, [activeItem, open]);
+  }, [activeEntry, open]);
+
+  function handleActivateEntry(entry: PaletteFlatEntry) {
+    if (entry.type === "nav") {
+      onClose();
+      onSelectView(entry.command.view);
+      return;
+    }
+    onSelectRecord(entry.item.ref);
+  }
 
   function handleInputKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
@@ -188,25 +235,25 @@ export function CommandSearchModal({
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (flatItems.length > 0) {
-        setActiveIndex((prev) => (prev + 1) % flatItems.length);
+      if (flatEntries.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % flatEntries.length);
       }
       return;
     }
 
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (flatItems.length > 0) {
+      if (flatEntries.length > 0) {
         setActiveIndex(
-          (prev) => (prev - 1 + flatItems.length) % flatItems.length,
+          (prev) => (prev - 1 + flatEntries.length) % flatEntries.length,
         );
       }
       return;
     }
 
-    if (event.key === "Enter" && activeItem) {
+    if (event.key === "Enter" && activeEntry) {
       event.preventDefault();
-      onSelectRecord(activeItem.ref);
+      handleActivateEntry(activeEntry);
     }
   }
 
@@ -255,7 +302,7 @@ export function CommandSearchModal({
                 aria-expanded="true"
                 aria-controls="hub-spotlight-listbox"
                 aria-activedescendant={
-                  activeItem ? `spotlight-opt-${activeItem.id}` : undefined
+                  activeEntry ? `spotlight-opt-${activeEntry.id}` : undefined
                 }
                 value={query}
                 onChange={(e) => {
@@ -328,7 +375,7 @@ export function CommandSearchModal({
               aria-label="Search Results"
               className="flex-1 overflow-y-auto p-3 sm:p-4"
             >
-              {flatItems.length === 0 ? (
+              {flatEntries.length === 0 ? (
                 <div className="py-12 text-center">
                   <p className="text-sm font-bold text-navy">
                     No matching records for &ldquo;{trimmedQuery}&rdquo;
@@ -359,6 +406,96 @@ export function CommandSearchModal({
                 </div>
               ) : (
                 <div className="space-y-5">
+                  {showJumpCommands && (
+                    <div
+                      role="group"
+                      aria-label="Jump to"
+                      className="space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between px-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Jump to
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        {EMPTY_QUERY_JUMP_COMMANDS.map((cmd) => {
+                          const entryIndex = indexById.get(cmd.id) ?? 0;
+                          const isSelected = entryIndex === safeActiveIndex;
+                          return (
+                            <button
+                              key={cmd.id}
+                              ref={(el) => {
+                                optionRefs.current[cmd.id] = el;
+                              }}
+                              id={`spotlight-opt-${cmd.id}`}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onMouseEnter={() => setActiveIndex(entryIndex)}
+                              onClick={() => {
+                                onClose();
+                                onSelectView(cmd.view);
+                              }}
+                              className={cn(
+                                "group flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors focus:outline-none",
+                                isSelected
+                                  ? "border-gold bg-gold-light/65 shadow-2xs"
+                                  : "border-transparent bg-white hover:bg-surface",
+                              )}
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                <div
+                                  className={cn(
+                                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                                    isSelected
+                                      ? "border-navy bg-navy text-gold"
+                                      : "border-slate-200 bg-surface text-navy",
+                                  )}
+                                >
+                                  <Compass
+                                    className={cn(
+                                      "h-4 w-4 shrink-0",
+                                      isSelected ? "text-gold" : "text-navy",
+                                    )}
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-extrabold text-navy">
+                                      {cmd.title}
+                                    </span>
+                                    <CategoryPill
+                                      tone={isSelected ? "gold" : "navy"}
+                                    >
+                                      {cmd.badge}
+                                    </CategoryPill>
+                                  </div>
+                                  <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                                    {cmd.subtitle}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <span
+                                className={cn(
+                                  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs transition-opacity",
+                                  isSelected
+                                    ? "border-navy/20 bg-navy text-gold opacity-100"
+                                    : "border-slate-200 bg-surface text-slate-400 opacity-0 group-hover:opacity-100",
+                                )}
+                                aria-hidden="true"
+                              >
+                                <CornerDownLeft className="h-3 w-3" />
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {resultGroups.map((group) => (
                     <div
                       key={group.kind}

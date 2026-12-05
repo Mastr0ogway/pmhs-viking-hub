@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Info,
   LayoutGrid,
+  ListChecks,
   Phone,
   Search,
   Shield,
@@ -41,6 +42,7 @@ export function Navbar({
 }: NavbarProps) {
   const tabRefs = useRef<Record<HubView, HTMLButtonElement | null>>({
     overview: null,
+    pathfinder: null,
     clubs: null,
     pathways: null,
     guides: null,
@@ -62,6 +64,12 @@ export function Navbar({
       icon: LayoutGrid,
     },
     {
+      id: "pathfinder",
+      label: "Find Your Path",
+      shortLabel: "Find Path",
+      icon: Compass,
+    },
+    {
       id: "clubs",
       label: "Clubs & Activities",
       shortLabel: "Clubs",
@@ -80,7 +88,7 @@ export function Navbar({
       label: "How-To Guides",
       shortLabel: "How-To Guides",
       count: guideCount,
-      icon: Compass,
+      icon: ListChecks,
     },
   ];
 
@@ -210,7 +218,7 @@ export function Navbar({
                     PMHS
                   </span>
                 </div>
-                <p className="hidden text-[11px] font-medium text-slate-500 sm:block">
+                <p className="hidden text-[11px] font-medium text-slate-500 xl:block">
                   Mendon Student &amp; Family Portal
                 </p>
               </div>
@@ -240,7 +248,7 @@ export function Navbar({
                     onClick={() => onSelectView(item.id)}
                     onKeyDown={(e) => handleTabKeyDown(e, idx)}
                     className={cn(
-                      "relative inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                      "relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold xl:gap-2 xl:px-3.5",
                       isActive
                         ? "text-white"
                         : "text-slate-600 hover:text-navy",

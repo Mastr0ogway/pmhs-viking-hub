@@ -11,16 +11,24 @@ import { OverviewDashboard } from "@/components/hub/OverviewDashboard";
 import { RecordPreviewDrawer } from "@/components/hub/RecordPreviewDrawer";
 import { ClubsView } from "@/components/hub/views/ClubsView";
 import { GuidesView } from "@/components/hub/views/GuidesView";
+import { PathfinderView } from "@/components/hub/views/PathfinderView";
 import { PathwaysView } from "@/components/hub/views/PathwaysView";
 import { formatEasternTimestamp, parseGuideSteps } from "@/lib/format";
 import {
   findRecordById,
+  formatPathfinderHash,
   formatRecordHash,
+  getRecordId,
   KIND_TO_VIEW,
   parseHubHash,
   type HubRecordRef,
   type HubView,
 } from "@/lib/hub-records";
+import {
+  DEFAULT_PATHFINDER_TOPIC,
+  isPathfinderTopicSlug,
+  type PathfinderTopicSlug,
+} from "@/lib/pathfinder";
 import {
   buildSearchIndex,
   QUICK_SEARCHES,
@@ -36,6 +44,10 @@ export function HubShell({ data }: HubShellProps) {
   const { clubs, pathways, guides, fetchedAt } = data;
 
   const [activeView, setActiveView] = useState<HubView>("overview");
+  const [pathfinderTopic, setPathfinderTopic] = useState<PathfinderTopicSlug>(
+    DEFAULT_PATHFINDER_TOPIC,
+  );
+  const [pathfinderQuery, setPathfinderQuery] = useState<string>("");
   const [selectedClubCategory, setSelectedClubCategory] =
     useState<string>("ALL");
   const [clubFilterQuery, setClubFilterQuery] = useState<string>("");
@@ -72,23 +84,85 @@ export function HubShell({ data }: HubShellProps) {
     [searchIndex],
   );
 
-  const pushViewHash = useCallback((view: HubView) => {
+  const pushHash = useCallback((targetHash: string, scrollTop = true) => {
     if (typeof window === "undefined") return;
-    const targetHash = view === "overview" ? "" : `#${view}`;
     const nextUrl = `${window.location.pathname}${window.location.search}${targetHash}`;
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, "", nextUrl);
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }, []);
 
   const selectView = useCallback(
     (view: HubView) => {
       setActiveView(view);
       setPreviewRecord(null);
-      pushViewHash(view);
+      if (view === "pathfinder") {
+        const targetHash = formatPathfinderHash({
+          topic: pathfinderQuery.trim() ? null : pathfinderTopic,
+          query: pathfinderQuery.trim() || null,
+          recordId: null,
+        });
+        pushHash(targetHash);
+        return;
+      }
+      pushHash(view === "overview" ? "" : `#${view}`);
     },
-    [pushViewHash],
+    [pathfinderQuery, pathfinderTopic, pushHash],
+  );
+
+  const handleOpenPathfinder = useCallback(
+    (topicSlug?: PathfinderTopicSlug) => {
+      const resolvedTopic = topicSlug ?? DEFAULT_PATHFINDER_TOPIC;
+      setPathfinderQuery("");
+      setPathfinderTopic(resolvedTopic);
+      setActiveView("pathfinder");
+      setPreviewRecord(null);
+      pushHash(
+        formatPathfinderHash({
+          topic: resolvedTopic,
+          query: null,
+          recordId: null,
+        }),
+      );
+    },
+    [pushHash],
+  );
+
+  const handleSelectPathfinderTopic = useCallback(
+    (slug: PathfinderTopicSlug) => {
+      setPathfinderQuery("");
+      setPathfinderTopic(slug);
+      setPreviewRecord(null);
+      pushHash(
+        formatPathfinderHash({ topic: slug, query: null, recordId: null }),
+        false,
+      );
+    },
+    [pushHash],
+  );
+
+  const handlePathfinderQueryChange = useCallback(
+    (nextQuery: string) => {
+      setPathfinderQuery(nextQuery);
+      if (typeof window !== "undefined") {
+        const trimmed = nextQuery.trim();
+        const nextHash = formatPathfinderHash({
+          topic: trimmed ? null : pathfinderTopic,
+          query: trimmed || null,
+          recordId: null,
+        });
+        // Use replaceState (never pushState) while typing so Back button history stays clean
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}${nextHash}`,
+        );
+      }
+    },
+    [pathfinderTopic],
   );
 
   const handleSelectClubCategoryFromOverview = useCallback(
@@ -96,9 +170,9 @@ export function HubShell({ data }: HubShellProps) {
       setSelectedClubCategory(category);
       setActiveView("clubs");
       setPreviewRecord(null);
-      pushViewHash("clubs");
+      pushHash("#clubs");
     },
-    [pushViewHash],
+    [pushHash],
   );
 
   const handleSelectPathwayTrackFromOverview = useCallback(
@@ -106,9 +180,9 @@ export function HubShell({ data }: HubShellProps) {
       setSelectedPathwayTrack(track);
       setActiveView("pathways");
       setPreviewRecord(null);
-      pushViewHash("pathways");
+      pushHash("#pathways");
     },
-    [pushViewHash],
+    [pushHash],
   );
 
   const handleSelectGuideCategoryFromOverview = useCallback(
@@ -116,25 +190,22 @@ export function HubShell({ data }: HubShellProps) {
       setSelectedGuideCategory(category);
       setActiveView("guides");
       setPreviewRecord(null);
-      pushViewHash("guides");
+      pushHash("#guides");
     },
-    [pushViewHash],
+    [pushHash],
   );
 
-  const handleFilterClubsByAdvisor = useCallback(
-    (advisorName: string) => {
-      setSelectedClubCategory("ALL");
-      setClubFilterQuery(advisorName);
-      setPreviewRecord(null);
-      setActiveView("clubs");
-      if (typeof window !== "undefined") {
-        const nextUrl = `${window.location.pathname}${window.location.search}#clubs`;
-        window.history.replaceState(null, "", nextUrl);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    },
-    [],
-  );
+  const handleFilterClubsByAdvisor = useCallback((advisorName: string) => {
+    setSelectedClubCategory("ALL");
+    setClubFilterQuery(advisorName);
+    setPreviewRecord(null);
+    setActiveView("clubs");
+    if (typeof window !== "undefined") {
+      const nextUrl = `${window.location.pathname}${window.location.search}#clubs`;
+      window.history.replaceState(null, "", nextUrl);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
 
   const openSearch = useCallback((initialQuery = "") => {
     setPreviewRecord(null);
@@ -150,17 +221,29 @@ export function HubShell({ data }: HubShellProps) {
   }, []);
 
   const handleSelectRecord = useCallback(
-    (ref: HubRecordRef) => {
-      const targetView = KIND_TO_VIEW[ref.kind];
+    (ref: HubRecordRef, options?: { preservePathfinder?: boolean }) => {
       const wasDrawerAlreadyOpen = previewRecord !== null;
+      const stayInPathfinder =
+        Boolean(options?.preservePathfinder) ||
+        (wasDrawerAlreadyOpen && activeView === "pathfinder");
 
-      setActiveView(targetView);
+      if (!stayInPathfinder) {
+        setActiveView(KIND_TO_VIEW[ref.kind]);
+      }
       setSearchOpen(false);
       setAdminModalOpen(false);
       setPreviewRecord(ref);
 
       if (typeof window !== "undefined") {
-        const recordHash = formatRecordHash(ref);
+        const trimmedQuery = pathfinderQuery.trim();
+        const recordHash = stayInPathfinder
+          ? formatPathfinderHash({
+              topic: trimmedQuery ? null : pathfinderTopic,
+              query: trimmedQuery || null,
+              recordId: getRecordId(ref),
+            })
+          : formatRecordHash(ref);
+
         const nextUrl = `${window.location.pathname}${window.location.search}${recordHash}`;
         if (wasDrawerAlreadyOpen) {
           // Switching between related records inside an already-open drawer replaces the current drawer entry
@@ -171,20 +254,38 @@ export function HubShell({ data }: HubShellProps) {
         }
       }
     },
-    [previewRecord],
+    [previewRecord, activeView, pathfinderQuery, pathfinderTopic],
+  );
+
+  const handleOpenRecordFromPathfinder = useCallback(
+    (ref: HubRecordRef) => {
+      handleSelectRecord(ref, { preservePathfinder: true });
+    },
+    [handleSelectRecord],
   );
 
   const handleCloseDrawer = useCallback(() => {
     setPreviewRecord(null);
     if (typeof window !== "undefined") {
-      const baseHash = activeView === "overview" ? "" : `#${activeView}`;
+      const trimmedQuery = pathfinderQuery.trim();
+      const baseHash =
+        activeView === "pathfinder"
+          ? formatPathfinderHash({
+              topic: trimmedQuery ? null : pathfinderTopic,
+              query: trimmedQuery || null,
+              recordId: null,
+            })
+          : activeView === "overview"
+            ? ""
+            : `#${activeView}`;
+
       const nextUrl = `${window.location.pathname}${window.location.search}${baseHash}`;
-      // Replace the URL hash so closing via X / Esc / backdrop does not leave a zombie drawer entry behind in history
+      // Replace the URL hash so closing via X / Esc / backdrop strips only ?id= without leaving a zombie drawer entry
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [activeView]);
+  }, [activeView, pathfinderQuery, pathfinderTopic]);
 
-  // Sync URL hash & browser Back/Forward navigation (supports #view?id=RECORD_ID)
+  // Sync URL hash & browser Back/Forward navigation (supports #view?id=RECORD_ID and #pathfinder?topic=... / ?q=...)
   useEffect(() => {
     function syncFromLocation() {
       const rawHash = window.location.hash.replace(/^#/, "").trim();
@@ -194,7 +295,47 @@ export function HubShell({ data }: HubShellProps) {
         return;
       }
 
-      const { view, recordId } = parseHubHash(window.location.hash);
+      const { view, recordId, topic, query } = parseHubHash(
+        window.location.hash,
+      );
+
+      if (view === "pathfinder") {
+        const validTopic = isPathfinderTopicSlug(topic) ? topic : null;
+        const matched = recordId
+          ? findRecordById({ clubs, pathways, guides }, recordId)
+          : null;
+
+        setActiveView("pathfinder");
+        if (query) {
+          setPathfinderQuery(query);
+        } else {
+          setPathfinderQuery("");
+          setPathfinderTopic(validTopic ?? DEFAULT_PATHFINDER_TOPIC);
+        }
+        setPreviewRecord(matched);
+
+        const hasInvalidTopic = Boolean(topic && !validTopic);
+        const hasInvalidId = Boolean(recordId && !matched);
+        const hasNonCanonicalId = Boolean(
+          matched && recordId && recordId !== getRecordId(matched),
+        );
+
+        if (hasInvalidTopic || hasInvalidId || hasNonCanonicalId) {
+          const cleanHash = formatPathfinderHash({
+            topic: query ? null : (validTopic ?? DEFAULT_PATHFINDER_TOPIC),
+            query: query || null,
+            recordId: matched ? getRecordId(matched) : null,
+          });
+          if (window.location.hash !== cleanHash) {
+            window.history.replaceState(
+              null,
+              "",
+              `${window.location.pathname}${window.location.search}${cleanHash}`,
+            );
+          }
+        }
+        return;
+      }
 
       if (recordId) {
         const matched = findRecordById({ clubs, pathways, guides }, recordId);
@@ -339,12 +480,25 @@ export function HubShell({ data }: HubShellProps) {
                   pathways={pathways}
                   guides={guides}
                   onSelectView={selectView}
+                  onOpenPathfinder={handleOpenPathfinder}
                   onSelectClubCategory={handleSelectClubCategoryFromOverview}
                   onSelectPathwayTrack={handleSelectPathwayTrackFromOverview}
                   onSelectGuideCategory={handleSelectGuideCategoryFromOverview}
                   onOpenRecord={handleSelectRecord}
                 />
               </>
+            )}
+
+            {activeView === "pathfinder" && (
+              <PathfinderView
+                data={{ clubs, pathways, guides }}
+                selectedTopic={pathfinderTopic}
+                customQuery={pathfinderQuery}
+                onSelectTopic={handleSelectPathfinderTopic}
+                onCustomQueryChange={handlePathfinderQueryChange}
+                onOpenRecord={handleOpenRecordFromPathfinder}
+                onOpenSearch={(q) => openSearch(q ?? "")}
+              />
             )}
 
             {activeView === "clubs" && (
@@ -421,6 +575,7 @@ export function HubShell({ data }: HubShellProps) {
           onQueryChange={setSearchQuery}
           onClose={() => setSearchOpen(false)}
           onSelectRecord={handleSelectRecord}
+          onSelectView={selectView}
           searchIndex={searchIndex}
           quickChips={liveQuickChips}
           clubs={clubs}
