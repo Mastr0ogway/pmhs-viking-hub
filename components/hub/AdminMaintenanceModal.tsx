@@ -32,6 +32,7 @@ interface AdminMaintenanceModalProps {
   open: boolean;
   onClose: () => void;
   clubCount: number;
+  athleticsCount: number;
   pathwayCount: number;
   guideCount: number;
   totalGuideSteps: number;
@@ -42,6 +43,7 @@ export function AdminMaintenanceModal({
   open,
   onClose,
   clubCount,
+  athleticsCount,
   pathwayCount,
   guideCount,
   totalGuideSteps,
@@ -58,7 +60,7 @@ export function AdminMaintenanceModal({
   });
 
   const easternTime = formatEasternTimestamp(fetchedAt);
-  const totalRecords = clubCount + pathwayCount + guideCount;
+  const totalRecords = clubCount + athleticsCount + pathwayCount + guideCount;
 
   return (
     <AnimatePresence>
@@ -162,13 +164,21 @@ export function AdminMaintenanceModal({
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
                   <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
                     <p className="font-mono text-2xl font-extrabold text-navy">
                       {clubCount}
                     </p>
                     <p className="mt-0.5 text-xs font-semibold text-slate-600">
                       Clubs &amp; Activities
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
+                    <p className="font-mono text-2xl font-extrabold text-navy">
+                      {athleticsCount}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-600">
+                      PMHS Athletics
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
@@ -187,7 +197,7 @@ export function AdminMaintenanceModal({
                       Action Guides
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
+                  <div className="col-span-2 rounded-xl border border-slate-200/90 bg-white p-3.5 sm:col-span-1">
                     <p className="font-mono text-2xl font-extrabold text-navy">
                       {totalGuideSteps}
                     </p>
@@ -257,6 +267,10 @@ export function AdminMaintenanceModal({
                         Council officers update a row in{" "}
                         <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">
                           Clubs_Directory
+                        </code>
+                        ,{" "}
+                        <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">
+                          Athletics_Directory
                         </code>
                         ,{" "}
                         <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">

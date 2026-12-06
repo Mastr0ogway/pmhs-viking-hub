@@ -1,6 +1,7 @@
 import { cleanStudentDescription } from "@/lib/format";
 import type {
   AcademicPathwayRecord,
+  AthleticsRecord,
   ClubRecord,
   StudentActionGuideRecord,
 } from "@/types/hub";
@@ -11,6 +12,8 @@ export type HubView =
   | "clubs"
   | "pathways"
   | "guides";
+
+export type ActivitiesMode = "clubs" | "athletics";
 
 export const HUB_VIEWS: readonly HubView[] = [
   "overview",
@@ -23,18 +26,21 @@ export const HUB_VIEWS: readonly HubView[] = [
 export type HubRecordRef =
   | { kind: "club"; record: ClubRecord }
   | { kind: "pathway"; record: AcademicPathwayRecord }
-  | { kind: "guide"; record: StudentActionGuideRecord };
+  | { kind: "guide"; record: StudentActionGuideRecord }
+  | { kind: "athletics"; record: AthleticsRecord };
 
 export type HubRecordKind = HubRecordRef["kind"];
 
 export const KIND_TO_VIEW: Record<HubRecordKind, HubView> = {
   club: "clubs",
+  athletics: "clubs",
   pathway: "pathways",
   guide: "guides",
 };
 
 export const KIND_LABEL: Record<HubRecordKind, string> = {
   club: "Club & Activity",
+  athletics: "PMHS Athletics",
   pathway: "Academic Pathway",
   guide: "Student Action Guide",
 };
@@ -42,6 +48,7 @@ export const KIND_LABEL: Record<HubRecordKind, string> = {
 export const KIND_GROUP_HEADING: Record<HubRecordKind, string> = {
   guide: "Student Action Guides",
   pathway: "Academic Pathways",
+  athletics: "PMHS Athletics",
   club: "Clubs & Activities",
 };
 
@@ -57,6 +64,8 @@ export function getRecordId(ref: HubRecordRef): string {
       return ref.record.Pathway_ID;
     case "guide":
       return ref.record.Guide_ID;
+    case "athletics":
+      return ref.record.Sport_ID;
   }
 }
 
@@ -68,6 +77,8 @@ export function getRecordTitle(ref: HubRecordRef): string {
       return ref.record.Program_Or_Course_Title;
     case "guide":
       return ref.record.Task_Title;
+    case "athletics":
+      return ref.record.Sport_Name;
   }
 }
 
@@ -79,6 +90,8 @@ export function getRecordCategory(ref: HubRecordRef): string {
       return ref.record.Track_Type;
     case "guide":
       return ref.record.Category;
+    case "athletics":
+      return ref.record.Season;
   }
 }
 
@@ -90,6 +103,8 @@ export function getRecordUrl(ref: HubRecordRef): string {
       return ref.record.Official_Source_URL;
     case "guide":
       return ref.record.Official_URL;
+    case "athletics":
+      return ref.record.Official_Source_URL;
   }
 }
 
@@ -101,6 +116,8 @@ export function getRecordSubtitle(ref: HubRecordRef): string {
       return `${ref.record.Department} · ${ref.record.Grade_Levels}`;
     case "guide":
       return `${ref.record.Office_Or_Room} · ${ref.record.Target_Audience}`;
+    case "athletics":
+      return `${ref.record.Season} · ${ref.record.School_Scope}`;
   }
 }
 
@@ -130,9 +147,28 @@ export function parseHubHash(rawHash: string): ParsedHubHash {
   return { view, recordId, topic, query, mode };
 }
 
+export function formatActivitiesHash(options: {
+  mode?: ActivitiesMode;
+  recordId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (options.mode === "athletics") {
+    params.set("mode", "athletics");
+  }
+  const trimmedId = options.recordId?.trim() ?? "";
+  if (trimmedId) {
+    params.set("id", trimmedId);
+  }
+  const serialized = params.toString();
+  return serialized ? `#clubs?${serialized}` : "#clubs";
+}
+
 export function formatRecordHash(ref: HubRecordRef): string {
-  const view = KIND_TO_VIEW[ref.kind];
   const id = getRecordId(ref);
+  if (ref.kind === "athletics") {
+    return formatActivitiesHash({ mode: "athletics", recordId: id });
+  }
+  const view = KIND_TO_VIEW[ref.kind];
   return `#${view}?id=${encodeURIComponent(id)}`;
 }
 
@@ -181,6 +217,7 @@ export function findRecordById(
     clubs: readonly ClubRecord[];
     pathways: readonly AcademicPathwayRecord[];
     guides: readonly StudentActionGuideRecord[];
+    athletics?: readonly AthleticsRecord[];
   },
   id: string,
 ): HubRecordRef | null {
@@ -191,6 +228,11 @@ export function findRecordById(
     (c) => c.Club_ID.trim().toUpperCase() === normalized,
   );
   if (club) return { kind: "club", record: club };
+
+  const sport = (data.athletics ?? []).find(
+    (a) => a.Sport_ID.trim().toUpperCase() === normalized,
+  );
+  if (sport) return { kind: "athletics", record: sport };
 
   const pathway = data.pathways.find(
     (p) => p.Pathway_ID.trim().toUpperCase() === normalized,
@@ -291,13 +333,35 @@ function getRecordCorpus(ref: HubRecordRef): string {
       ]
         .join(" ")
         .toLowerCase();
+    case "athletics":
+      return [
+        ref.record.Sport_Name,
+        ref.record.Season,
+        ref.record.School_Scope,
+        ref.record.Levels_Offered,
+        ref.record.Tryout_And_Eligibility,
+        ref.record.Schedule_And_Info,
+      ]
+        .join(" ")
+        .toLowerCase();
   }
 }
 
+export function isAthleticsRegistrationGuide(
+  guide: StudentActionGuideRecord,
+): boolean {
+  const blob = `${guide.Task_Title} ${guide.Category}`.toLowerCase();
+  return /\b(athletics|sports tryouts?|sports registration)\b/i.test(blob);
+}
+
+function isVarsityClub(club: ClubRecord): boolean {
+  return /\bvarsity club\b/i.test(club.Club_Name);
+}
+
 /**
- * Dynamically discovers related clubs, academic pathways, and student action guides
+ * Dynamically discovers related clubs, athletics teams, academic pathways, and student action guides
  * from the live dataset based on cross-referenced titles, shared rooms, shared advisors,
- * and shared academic/service topics.
+ * shared seasons, and shared academic/service topics.
  */
 export function findRelatedRecords(
   target: HubRecordRef,
@@ -305,6 +369,7 @@ export function findRelatedRecords(
     clubs: readonly ClubRecord[];
     pathways: readonly AcademicPathwayRecord[];
     guides: readonly StudentActionGuideRecord[];
+    athletics?: readonly AthleticsRecord[];
   },
   limit = 4,
 ): RelatedRecordMatch[] {
@@ -315,6 +380,9 @@ export function findRelatedRecords(
     ...data.guides.map((record): HubRecordRef => ({ kind: "guide", record })),
     ...data.pathways.map(
       (record): HubRecordRef => ({ kind: "pathway", record }),
+    ),
+    ...(data.athletics ?? []).map(
+      (record): HubRecordRef => ({ kind: "athletics", record }),
     ),
     ...data.clubs.map((record): HubRecordRef => ({ kind: "club", record })),
   ];
@@ -443,6 +511,52 @@ export function findRelatedRecords(
     ) {
       score += 22;
       reason = reason || `Same department (${target.record.Department})`;
+    }
+
+    // 7. PMHS Athletics <-> Athletics Registration Guide, Varsity Club & Same-Season Sports
+    if (target.kind === "athletics") {
+      if (
+        candidate.kind === "guide" &&
+        isAthleticsRegistrationGuide(candidate.record)
+      ) {
+        score += 36;
+        reason = "Step-by-step physical, registration & tryout checklist";
+      } else if (candidate.kind === "club" && isVarsityClub(candidate.record)) {
+        score += 26;
+        reason = "Student-athlete leadership & sports community service";
+      } else if (
+        candidate.kind === "athletics" &&
+        candidate.record.Season.trim().toLowerCase() ===
+          target.record.Season.trim().toLowerCase()
+      ) {
+        const sameScope =
+          candidate.record.School_Scope.trim().toLowerCase() ===
+          target.record.School_Scope.trim().toLowerCase();
+        score += sameScope ? 14 : 10;
+        reason = reason || `Also in ${target.record.Season} season`;
+      }
+    } else if (
+      target.kind === "guide" &&
+      isAthleticsRegistrationGuide(target.record)
+    ) {
+      if (candidate.kind === "club" && isVarsityClub(candidate.record)) {
+        score += 28;
+        reason = "Student-athlete leadership & sports community service";
+      } else if (candidate.kind === "athletics") {
+        score += 12;
+        reason = `${candidate.record.Season} PMHS athletics team`;
+      }
+    } else if (target.kind === "club" && isVarsityClub(target.record)) {
+      if (
+        candidate.kind === "guide" &&
+        isAthleticsRegistrationGuide(candidate.record)
+      ) {
+        score += 32;
+        reason = "Official athletics physical, registration & tryout checklist";
+      } else if (candidate.kind === "athletics") {
+        score += 12;
+        reason = `${candidate.record.Season} PMHS athletics team`;
+      }
     }
 
     if (score > 0) {

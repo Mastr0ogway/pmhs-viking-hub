@@ -15,16 +15,19 @@ import type { HubRecordRef, HubView } from "@/lib/hub-records";
 import type { PathfinderTopicSlug } from "@/lib/pathfinder";
 import type {
   AcademicPathwayRecord,
+  AthleticsRecord,
   ClubRecord,
   StudentActionGuideRecord,
 } from "@/types/hub";
 
 interface OverviewDashboardProps {
   clubs: readonly ClubRecord[];
+  athletics: readonly AthleticsRecord[];
   pathways: readonly AcademicPathwayRecord[];
   guides: readonly StudentActionGuideRecord[];
   onSelectView: (view: HubView) => void;
   onOpenPathfinder: (topicSlug?: PathfinderTopicSlug) => void;
+  onOpenAthletics: () => void;
   onSelectClubCategory: (category: string) => void;
   onSelectPathwayTrack: (track: string) => void;
   onSelectGuideCategory: (category: string) => void;
@@ -46,10 +49,12 @@ const OVERVIEW_PATHFINDER_TOPICS: ReadonlyArray<{
 
 export function OverviewDashboard({
   clubs,
+  athletics,
   pathways,
   guides,
   onSelectView,
   onOpenPathfinder,
+  onOpenAthletics,
   onSelectClubCategory,
   onSelectPathwayTrack,
   onSelectGuideCategory,
@@ -60,7 +65,7 @@ export function OverviewDashboard({
   const guideCategories = tallyByField(guides, (g) => g.Category);
   const { getCompletedSteps, isHydrated } = useGuideProgress();
 
-  const topClubCategories = clubCategories.slice(0, MAX_PILLAR_HIGHLIGHTS);
+  const topClubCategories = clubCategories.slice(0, 2);
   const remainingClubCategories = Math.max(
     0,
     clubCategories.length - topClubCategories.length,
@@ -83,30 +88,30 @@ export function OverviewDashboard({
       {/* Zone 1: Three Balanced Primary Pillar Cards */}
       <section aria-label="Explore Viking Hub Sections">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {/* Pillar 1: Clubs & Activities */}
+          {/* Pillar 1: Clubs & Sports */}
           <article className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition duration-150 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-md sm:p-6">
             <div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy text-gold shadow-2xs transition group-hover:bg-navy-light">
                     <Users className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <h2 className="text-base font-extrabold tracking-tight text-navy sm:text-lg">
-                    Clubs &amp; Activities
+                    Clubs &amp; Sports
                   </h2>
                 </div>
 
-                <span className="inline-flex shrink-0 items-center rounded-full border border-gold/50 bg-gold-light px-2.5 py-0.5 font-mono text-xs font-extrabold text-navy-dark">
-                  {clubs.length} clubs
+                <span className="inline-flex shrink-0 items-center rounded-full border border-gold/50 bg-gold-light px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-navy-dark">
+                  {clubs.length} clubs · {athletics.length} sports
                 </span>
               </div>
 
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Browse student organizations, competition teams, and ensembles
-                with verified faculty advisors and room locations.
+                Browse student clubs, competition teams, ensembles, and Fall,
+                Winter &amp; Spring PMHS athletic programs.
               </p>
 
-              {/* Up to 3 concise clickable highlight tags */}
+              {/* Up to 3 concise clickable highlight tags (2 top club categories + PMHS Athletics) */}
               <div className="mt-4 flex flex-wrap items-center gap-1.5">
                 {topClubCategories.map((cat) => (
                   <button
@@ -118,6 +123,13 @@ export function OverviewDashboard({
                     {cat.name}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={onOpenAthletics}
+                  className="inline-flex min-h-[30px] items-center rounded-lg border border-gold/60 bg-gold-light px-2.5 py-1 text-xs font-bold text-navy-dark transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                >
+                  PMHS Athletics
+                </button>
                 {remainingClubCategories > 0 && (
                   <button
                     type="button"
@@ -136,7 +148,7 @@ export function OverviewDashboard({
                 onClick={() => onSelectView("clubs")}
                 className="inline-flex min-h-[40px] w-full items-center justify-between rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white transition hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
-                <span>Explore Clubs</span>
+                <span>Explore Clubs &amp; Sports</span>
                 <ArrowRight
                   className="h-4 w-4 text-gold transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"

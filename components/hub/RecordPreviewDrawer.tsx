@@ -21,7 +21,9 @@ import {
   PhoneCall,
   Printer,
   Search,
+  Shield,
   Sparkles,
+  Trophy,
   User,
   Users,
   X,
@@ -33,7 +35,9 @@ import { PhoneLinkedText } from "@/components/hub/ui/PhoneLinkedText";
 import { useCopyFeedback } from "@/components/hub/ui/useCopyFeedback";
 import { useDialogFocusTrap } from "@/components/hub/ui/useDialogFocusTrap";
 import {
+  isCombinedSchoolScope,
   isSafeHttpUrl,
+  parseLevelsOffered,
   parseProgressionSteps,
   parseStructuredProgramList,
   parseStudentDescription,
@@ -55,7 +59,7 @@ import type { HubDataPayload } from "@/types/hub";
 
 interface RecordPreviewDrawerProps {
   recordRef: HubRecordRef | null;
-  data: Pick<HubDataPayload, "clubs" | "pathways" | "guides">;
+  data: Pick<HubDataPayload, "clubs" | "pathways" | "guides" | "athletics">;
   onClose: () => void;
   onSelectRecord: (ref: HubRecordRef) => void;
   onFilterClubsByAdvisor: (advisorName: string) => void;
@@ -138,6 +142,12 @@ export function RecordPreviewDrawer({
                           {recordRef.kind === "club" && (
                             <Users className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
+                          {recordRef.kind === "athletics" && (
+                            <Trophy
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
                           {recordRef.kind === "pathway" && (
                             <GraduationCap
                               className="h-3.5 w-3.5"
@@ -216,6 +226,17 @@ export function RecordPreviewDrawer({
                       {recordRef.kind === "guide" && (
                         <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">
                           {recordRef.record.Target_Audience}
+                        </span>
+                      )}
+                      {recordRef.kind === "athletics" && (
+                        <span
+                          className={
+                            isCombinedSchoolScope(recordRef.record.School_Scope)
+                              ? "rounded-full border border-gold/60 bg-gold/20 px-2.5 py-0.5 text-xs font-bold text-gold"
+                              : "rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white"
+                          }
+                        >
+                          {recordRef.record.School_Scope}
                         </span>
                       )}
                     </div>
@@ -612,6 +633,142 @@ export function RecordPreviewDrawer({
                                   </dt>
                                   <dd className="font-semibold text-slate-700">
                                     {guide.Target_Audience}
+                                  </dd>
+                                </div>
+                              </dl>
+                            </div>
+                          </>
+                        );
+                      })()}
+
+                    {/* PMHS ATHLETICS RECORD BODY */}
+                    {recordRef.kind === "athletics" &&
+                      (() => {
+                        const sport = recordRef.record;
+                        const levels = parseLevelsOffered(sport.Levels_Offered);
+                        const isCombined = isCombinedSchoolScope(
+                          sport.School_Scope,
+                        );
+
+                        return (
+                          <>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div className="rounded-2xl border border-slate-200 bg-surface p-4">
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                  <Calendar
+                                    className="h-3.5 w-3.5 text-navy"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Season</span>
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-navy">
+                                  {sport.Season}
+                                </p>
+                              </div>
+
+                              <div
+                                className={`rounded-2xl border p-4 ${
+                                  isCombined
+                                    ? "border-gold/60 bg-gold-light/60"
+                                    : "border-slate-200 bg-surface"
+                                }`}
+                              >
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                  <Shield
+                                    className="h-3.5 w-3.5 text-navy"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Team Scope</span>
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-navy">
+                                  {sport.School_Scope}
+                                </p>
+                              </div>
+                            </div>
+
+                            {levels.length > 0 && (
+                              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                                <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-navy">
+                                  <Trophy
+                                    className="h-3.5 w-3.5 text-gold"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Competition Levels Offered</span>
+                                </p>
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {levels.map((level) => (
+                                    <span
+                                      key={level}
+                                      className={
+                                        /^varsity$/i.test(level)
+                                          ? "inline-flex items-center rounded-lg bg-navy px-2.5 py-1 text-xs font-extrabold text-gold"
+                                          : "inline-flex items-center rounded-lg border border-slate-200 bg-surface px-2.5 py-1 text-xs font-bold text-navy"
+                                      }
+                                    >
+                                      {level}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="rounded-2xl border border-gold/60 bg-gold-light/65 p-5">
+                              <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-navy-dark">
+                                <CheckCircle2
+                                  className="h-4 w-4 text-navy"
+                                  aria-hidden="true"
+                                />
+                                <span>Tryouts, Physical &amp; Eligibility</span>
+                              </h3>
+                              <p className="mt-2 text-sm font-medium leading-relaxed text-navy-dark whitespace-pre-line">
+                                <PhoneLinkedText
+                                  text={sport.Tryout_And_Eligibility}
+                                />
+                              </p>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                              <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-navy">
+                                <Clock
+                                  className="h-4 w-4 text-gold"
+                                  aria-hidden="true"
+                                />
+                                <span>Program Overview &amp; Schedule Info</span>
+                              </h3>
+                              <p className="mt-2 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
+                                <PhoneLinkedText
+                                  text={sport.Schedule_And_Info}
+                                />
+                              </p>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200/80 bg-surface p-4 text-xs text-slate-500">
+                              <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-400">
+                                <Info
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Record Details</span>
+                              </p>
+                              <dl className="mt-2 grid grid-cols-2 gap-2">
+                                <div>
+                                  <dt className="text-[11px] text-slate-400">
+                                    Sport ID
+                                  </dt>
+                                  <dd className="font-mono font-semibold text-slate-700">
+                                    {sport.Sport_ID}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-[11px] text-slate-400">
+                                    Last Verified
+                                  </dt>
+                                  <dd className="inline-flex items-center gap-1 font-mono font-semibold text-slate-700">
+                                    <Calendar
+                                      className="h-3 w-3 text-slate-400"
+                                      aria-hidden="true"
+                                    />
+                                    {sport.Last_Verified}
                                   </dd>
                                 </div>
                               </dl>

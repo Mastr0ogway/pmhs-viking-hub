@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Search,
   Sparkles,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -41,6 +42,7 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   AcademicPathwayRecord,
+  AthleticsRecord,
   ClubRecord,
   StudentActionGuideRecord,
 } from "@/types/hub";
@@ -53,16 +55,18 @@ interface CommandSearchModalProps {
   onSelectRecord: (ref: HubRecordRef) => void;
   onSelectView: (view: HubView) => void;
   onOpenCoursePlanner: () => void;
+  onOpenAthletics: () => void;
   searchIndex: SearchIndex;
   quickChips: readonly QuickChipItem[];
   clubs: readonly ClubRecord[];
+  athletics: readonly AthleticsRecord[];
   pathways: readonly AcademicPathwayRecord[];
   guides: readonly StudentActionGuideRecord[];
 }
 
 interface NavJumpCommand {
   id: string;
-  action: "pathfinder" | "course-planner";
+  action: "pathfinder" | "course-planner" | "athletics";
   title: string;
   subtitle: string;
   badge: string;
@@ -85,6 +89,14 @@ const EMPTY_QUERY_JUMP_COMMANDS: readonly NavJumpCommand[] = [
       "Drag & drop or 1-tap swap PMHS core, AP/Honors, electives & EMCC courses for Grades 9–12",
     badge: "Grades 9–12",
   },
+  {
+    id: "jump-athletics",
+    action: "athletics",
+    title: "PMHS Athletics & Tryouts",
+    subtitle:
+      "Browse Fall, Winter & Spring Mendon and Pittsford Combined teams, levels & clearance info",
+    badge: "Athletics",
+  },
 ];
 
 type PaletteFlatEntry =
@@ -105,6 +117,8 @@ function KindIcon({
   if (kind === "guide") return <Compass className={iconClass} aria-hidden="true" />;
   if (kind === "pathway")
     return <GraduationCap className={iconClass} aria-hidden="true" />;
+  if (kind === "athletics")
+    return <Trophy className={iconClass} aria-hidden="true" />;
   return <Users className={iconClass} aria-hidden="true" />;
 }
 
@@ -116,9 +130,11 @@ export function CommandSearchModal({
   onSelectRecord,
   onSelectView,
   onOpenCoursePlanner,
+  onOpenAthletics,
   searchIndex,
   quickChips,
   clubs,
+  athletics,
   pathways,
   guides,
 }: CommandSearchModalProps) {
@@ -232,6 +248,10 @@ export function CommandSearchModal({
     onClose();
     if (command.action === "course-planner") {
       onOpenCoursePlanner();
+      return;
+    }
+    if (command.action === "athletics") {
+      onOpenAthletics();
       return;
     }
     onSelectView("pathfinder");
@@ -477,6 +497,14 @@ export function CommandSearchModal({
                                       )}
                                       aria-hidden="true"
                                     />
+                                  ) : cmd.action === "athletics" ? (
+                                    <Trophy
+                                      className={cn(
+                                        "h-4 w-4 shrink-0",
+                                        isSelected ? "text-gold" : "text-navy",
+                                      )}
+                                      aria-hidden="true"
+                                    />
                                   ) : (
                                     <Compass
                                       className={cn(
@@ -661,8 +689,8 @@ export function CommandSearchModal({
               </div>
 
               <span className="font-mono text-[11px] font-semibold text-navy">
-                {clubs.length} clubs · {pathways.length} pathways ·{" "}
-                {guides.length} guides
+                {clubs.length} clubs · {athletics.length} sports ·{" "}
+                {pathways.length} pathways · {guides.length} guides
               </span>
             </div>
           </motion.div>

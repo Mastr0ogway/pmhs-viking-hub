@@ -1,12 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Compass, GraduationCap, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Compass,
+  GraduationCap,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { DataPreviewTable } from "@/components/hub/DataPreviewTable";
 import { MetricCard } from "@/components/hub/MetricCard";
 import { StatusBanner } from "@/components/hub/StatusBanner";
 import { maskSpreadsheetId, tallyByField } from "@/lib/format";
 import { getActiveSpreadsheetId, getAllHubData } from "@/lib/sheets";
-import { CLUB_COLUMNS, GUIDE_COLUMNS, PATHWAY_COLUMNS } from "@/types/hub";
+import {
+  ATHLETICS_COLUMNS,
+  CLUB_COLUMNS,
+  GUIDE_COLUMNS,
+  PATHWAY_COLUMNS,
+} from "@/types/hub";
 
 export const revalidate = 60;
 
@@ -21,15 +32,19 @@ export const metadata: Metadata = {
 };
 
 export default async function VerifyPage() {
-  const { clubs, pathways, guides, fetchedAt } = await getAllHubData();
+  const { clubs, pathways, guides, athletics, fetchedAt } =
+    await getAllHubData();
   const maskedSpreadsheetId = maskSpreadsheetId(getActiveSpreadsheetId());
 
   const clubCategories = tallyByField(clubs, (c) => c.Category);
+  const athleticsSeasons = tallyByField(athletics, (a) => a.Season);
+  const athleticsScopes = tallyByField(athletics, (a) => a.School_Scope);
   const pathwayTracks = tallyByField(pathways, (p) => p.Track_Type);
   const pathwayDepartments = tallyByField(pathways, (p) => p.Department);
   const guideCategories = tallyByField(guides, (g) => g.Category);
 
-  const totalRecords = clubs.length + pathways.length + guides.length;
+  const totalRecords =
+    clubs.length + athletics.length + pathways.length + guides.length;
 
   return (
     <main className="min-h-screen bg-surface py-8 sm:py-10">
@@ -51,7 +66,7 @@ export default async function VerifyPage() {
         />
 
         <section aria-label="Live Sheet Metric Summary">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               tabName="Clubs_Directory"
               label="Clubs Directory"
@@ -65,10 +80,23 @@ export default async function VerifyPage() {
             />
 
             <MetricCard
+              tabName="Athletics_Directory"
+              label="PMHS Athletics"
+              count={athletics.length}
+              expectedCount={30}
+              columnCount={ATHLETICS_COLUMNS.length}
+              categoryHeading="Detected Seasons"
+              categories={athleticsSeasons}
+              secondarySummary={`Scope split: ${athleticsScopes.map((s) => `${s.name} (${s.count})`).join(" · ")}`}
+              icon={<Trophy className="h-5 w-5" />}
+              anchorHref="#athletics-preview"
+            />
+
+            <MetricCard
               tabName="Academic_Pathways"
               label="Academic Pathways"
               count={pathways.length}
-              expectedCount={6}
+              expectedCount={11}
               columnCount={PATHWAY_COLUMNS.length}
               categoryHeading="Detected Track Types"
               categories={pathwayTracks}
@@ -81,7 +109,7 @@ export default async function VerifyPage() {
               tabName="Student_Action_Guides"
               label="Student Action Guides"
               count={guides.length}
-              expectedCount={5}
+              expectedCount={9}
               columnCount={GUIDE_COLUMNS.length}
               categoryHeading="Detected Categories"
               categories={guideCategories}
@@ -101,6 +129,17 @@ export default async function VerifyPage() {
             rows={clubs}
             idField="Club_ID"
             badgeColumns={["Category", "Data_Status"]}
+          />
+
+          <DataPreviewTable
+            id="athletics-preview"
+            tabName="Athletics_Directory"
+            title="PMHS Athletics Directory — Live Parsed Records"
+            description="Complete live CSV feed mapped to AthleticsRecord (all 9 columns)."
+            columns={ATHLETICS_COLUMNS}
+            rows={athletics}
+            idField="Sport_ID"
+            badgeColumns={["Season", "School_Scope"]}
           />
 
           <DataPreviewTable

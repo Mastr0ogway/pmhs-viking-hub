@@ -34,17 +34,31 @@ export interface StudentActionGuideRecord {
   Official_URL: string;
 }
 
+export interface AthleticsRecord {
+  Sport_ID: string;
+  Sport_Name: string;
+  Season: string;
+  School_Scope: string;
+  Levels_Offered: string;
+  Tryout_And_Eligibility: string;
+  Schedule_And_Info: string;
+  Official_Source_URL: string;
+  Last_Verified: string;
+}
+
 export interface HubDataPayload {
   clubs: ClubRecord[];
   pathways: AcademicPathwayRecord[];
   guides: StudentActionGuideRecord[];
+  athletics: AthleticsRecord[];
   fetchedAt: string;
 }
 
 export type SheetTabName =
   | "Clubs_Directory"
   | "Academic_Pathways"
-  | "Student_Action_Guides";
+  | "Student_Action_Guides"
+  | "Athletics_Directory";
 
 export const CLUB_COLUMNS = [
   "Club_ID",
@@ -82,6 +96,18 @@ export const GUIDE_COLUMNS = [
   "Official_URL",
 ] as const satisfies readonly (keyof StudentActionGuideRecord)[];
 
+export const ATHLETICS_COLUMNS = [
+  "Sport_ID",
+  "Sport_Name",
+  "Season",
+  "School_Scope",
+  "Levels_Offered",
+  "Tryout_And_Eligibility",
+  "Schedule_And_Info",
+  "Official_Source_URL",
+  "Last_Verified",
+] as const satisfies readonly (keyof AthleticsRecord)[];
+
 // Compile-time exhaustiveness assertions: ensure every interface key is listed in its column array.
 type AssertAllKeys<T, Cols extends readonly (keyof T)[]> = Exclude<
   keyof T,
@@ -99,6 +125,11 @@ const _assertGuideColumns: AssertAllKeys<
   StudentActionGuideRecord,
   typeof GUIDE_COLUMNS
 > = true;
+const _assertAthleticsColumns: AssertAllKeys<
+  AthleticsRecord,
+  typeof ATHLETICS_COLUMNS
+> = true;
 void _assertClubColumns;
 void _assertPathwayColumns;
 void _assertGuideColumns;
+void _assertAthleticsColumns;

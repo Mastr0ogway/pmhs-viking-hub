@@ -347,6 +347,17 @@ export function maskSpreadsheetId(spreadsheetId: string): string {
   return `••••${trimmed.slice(-6)}`;
 }
 
+export function parseLevelsOffered(rawLevels: string): string[] {
+  return rawLevels
+    .split(/\s*[,/|•]\s*/)
+    .map((level) => level.trim())
+    .filter(Boolean);
+}
+
+export function isCombinedSchoolScope(schoolScope: string): boolean {
+  return /\b(combined|sutherland|panthers)\b/i.test(schoolScope);
+}
+
 export function tallyByField<T>(
   records: readonly T[],
   selector: (item: T) => string,

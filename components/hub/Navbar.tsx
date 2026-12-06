@@ -25,6 +25,7 @@ interface NavbarProps {
   onOpenSearch: () => void;
   onOpenAdmin: () => void;
   clubCount: number;
+  athleticsCount: number;
   pathwayCount: number;
   guideCount: number;
   fetchedAt: string;
@@ -36,6 +37,7 @@ export function Navbar({
   onOpenSearch,
   onOpenAdmin,
   clubCount,
+  athleticsCount,
   pathwayCount,
   guideCount,
   fetchedAt,
@@ -71,9 +73,9 @@ export function Navbar({
     },
     {
       id: "clubs",
-      label: "Clubs & Activities",
-      shortLabel: "Clubs",
-      count: clubCount,
+      label: "Clubs & Sports",
+      shortLabel: "Activities",
+      count: clubCount + athleticsCount,
       icon: Users,
     },
     {

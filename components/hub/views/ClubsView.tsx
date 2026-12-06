@@ -13,21 +13,31 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  Trophy,
   User,
   Users,
   X,
 } from "lucide-react";
 import { CategoryPill } from "@/components/hub/ui/CategoryPill";
 import { SectionHeader } from "@/components/hub/ui/SectionHeader";
+import { AthleticsView } from "@/components/hub/views/AthleticsView";
 import { cleanDescription, tallyByField } from "@/lib/format";
-import type { HubRecordRef } from "@/lib/hub-records";
-import type { ClubRecord } from "@/types/hub";
+import type { ActivitiesMode, HubRecordRef } from "@/lib/hub-records";
+import type {
+  AthleticsRecord,
+  ClubRecord,
+  StudentActionGuideRecord,
+} from "@/types/hub";
 
 export type ClubSortMode = "category" | "az";
 export type ClubViewMode = "cards" | "compact";
 
 interface ClubsViewProps {
   records: readonly ClubRecord[];
+  athletics: readonly AthleticsRecord[];
+  guides: readonly StudentActionGuideRecord[];
+  mode: ActivitiesMode;
+  onModeChange: (mode: ActivitiesMode) => void;
   selectedCategory: string;
   onSelectCategory: (category: string) => void;
   filterQuery?: string;
@@ -38,6 +48,10 @@ interface ClubsViewProps {
 
 export function ClubsView({
   records,
+  athletics,
+  guides,
+  mode,
+  onModeChange,
   selectedCategory,
   onSelectCategory,
   filterQuery: controlledFilterQuery,
@@ -134,16 +148,96 @@ export function ClubsView({
   return (
     <div className="space-y-6">
       <SectionHeader
-        eyebrow="Extracurricular Directory"
-        title="Clubs & Activities"
-        description="Explore all official Pittsford Mendon student organizations, competition teams, ensembles, and affinity groups. Filter by category or advisor, or click any club to inspect full details."
-        count={records.length}
-        countLabel="active clubs"
-        icon={<Users className="h-6 w-6" aria-hidden="true" />}
+        eyebrow="Extracurriculars & Athletics"
+        title={mode === "athletics" ? "PMHS Athletics & Tryouts" : "Clubs & Sports"}
+        description={
+          mode === "athletics"
+            ? "Browse all Fall, Winter, and Spring Mendon Vikings and Pittsford Combined Panthers athletic teams, competition levels, and physical/tryout requirements."
+            : "Explore all official Pittsford Mendon student organizations, competition teams, ensembles, affinity groups, and PMHS athletic programs."
+        }
+        count={mode === "athletics" ? athletics.length : records.length}
+        countLabel={mode === "athletics" ? "athletics teams" : "active clubs"}
+        icon={
+          mode === "athletics" ? (
+            <Trophy className="h-6 w-6" aria-hidden="true" />
+          ) : (
+            <Users className="h-6 w-6" aria-hidden="true" />
+          )
+        }
         onOpenSearch={() => onOpenSearch("")}
       />
 
-      {/* Interactive Filter & Control Bar */}
+      {/* 2-Mode Segmented Switcher: Clubs & Activities vs. PMHS Athletics */}
+      <div
+        role="tablist"
+        aria-label="Clubs and Athletics Mode"
+        className="no-print grid grid-cols-1 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-2xs sm:grid-cols-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "clubs"}
+          onClick={() => onModeChange("clubs")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+            mode === "clubs"
+              ? "bg-navy text-white shadow-xs"
+              : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
+          }`}
+        >
+          <Users
+            className={`h-4 w-4 ${mode === "clubs" ? "text-gold" : "text-navy"}`}
+            aria-hidden="true"
+          />
+          <span>Clubs &amp; Activities</span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold ${
+              mode === "clubs"
+                ? "bg-gold text-navy-dark"
+                : "bg-navy/10 text-navy"
+            }`}
+          >
+            {records.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "athletics"}
+          onClick={() => onModeChange("athletics")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+            mode === "athletics"
+              ? "bg-navy text-white shadow-xs"
+              : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
+          }`}
+        >
+          <Trophy
+            className={`h-4 w-4 ${mode === "athletics" ? "text-gold" : "text-navy"}`}
+            aria-hidden="true"
+          />
+          <span>PMHS Athletics</span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold ${
+              mode === "athletics"
+                ? "bg-gold text-navy-dark"
+                : "border border-gold/60 bg-gold-light text-navy-dark"
+            }`}
+          >
+            {athletics.length}
+          </span>
+        </button>
+      </div>
+
+      {mode === "athletics" ? (
+        <AthleticsView
+          records={athletics}
+          guides={guides}
+          onOpenRecord={onOpenRecord}
+          onOpenSearch={onOpenSearch}
+        />
+      ) : (
+        <>
+          {/* Interactive Filter & Control Bar */}
       <section
         aria-label="Club Directory Filters and View Controls"
         className="sticky top-16 z-20 space-y-3.5 rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm backdrop-blur-md"
@@ -473,6 +567,8 @@ export function ClubsView({
             </motion.div>
           )}
         </section>
+      )}
+        </>
       )}
     </div>
   );

@@ -1,14 +1,18 @@
 import Papa from "papaparse";
 import {
+  ATHLETICS_COLUMNS,
   CLUB_COLUMNS,
   GUIDE_COLUMNS,
   PATHWAY_COLUMNS,
   type AcademicPathwayRecord,
+  type AthleticsRecord,
   type ClubRecord,
   type HubDataPayload,
   type SheetTabName,
   type StudentActionGuideRecord,
 } from "@/types/hub";
+
+export const ATHLETICS_HEADERS = ATHLETICS_COLUMNS;
 
 export const DEFAULT_SPREADSHEET_ID =
   "1-ISkIy25T4lW8bFitajkR7LMeePuCiOaKhwDVqBqFVs";
@@ -132,7 +136,7 @@ export async function fetchSheet<T extends StringRecord<T>>(
 }
 
 export async function getAllHubData(): Promise<HubDataPayload> {
-  const [clubs, pathways, guides] = await Promise.all([
+  const [clubs, pathways, guides, athletics] = await Promise.all([
     fetchSheet<ClubRecord>("Clubs_Directory", CLUB_COLUMNS, "Club_ID"),
     fetchSheet<AcademicPathwayRecord>(
       "Academic_Pathways",
@@ -144,12 +148,18 @@ export async function getAllHubData(): Promise<HubDataPayload> {
       GUIDE_COLUMNS,
       "Guide_ID",
     ),
+    fetchSheet<AthleticsRecord>(
+      "Athletics_Directory",
+      ATHLETICS_HEADERS,
+      "Sport_ID",
+    ),
   ]);
 
   return {
     clubs,
     pathways,
     guides,
+    athletics,
     fetchedAt: new Date().toISOString(),
   };
 }

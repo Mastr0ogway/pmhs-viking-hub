@@ -131,6 +131,26 @@ export const SEARCH_ALIASES: ReadonlyArray<{
     terms: ["summer", "sei"],
     expandsTo: ["summer enrichment", "sei"],
   },
+  {
+    terms: ["sports", "sport", "athletic", "athletics", "team", "teams"],
+    expandsTo: ["athletics", "varsity", "jv", "sports"],
+  },
+  {
+    terms: ["tryout", "tryouts", "clearance", "sports physical"],
+    expandsTo: ["tryouts", "tryout", "eligibility", "clearance", "athletics"],
+  },
+  {
+    terms: ["sutherland", "combined", "panthers", "pittsford combined"],
+    expandsTo: ["pittsford combined", "sutherland"],
+  },
+  {
+    terms: ["jv", "junior varsity"],
+    expandsTo: ["jv", "junior varsity"],
+  },
+  {
+    terms: ["varsity"],
+    expandsTo: ["varsity"],
+  },
 ];
 
 export const QUICK_SEARCHES = [
@@ -147,6 +167,7 @@ const SHORT_WHOLE_WORD_TERMS = new Set<string>([
   "ai",
   "id",
   "pe",
+  "jv",
 ]);
 
 export function normalizeSearchText(input: string): string {
@@ -172,7 +193,7 @@ function makeField(
 }
 
 export function buildSearchIndex(
-  data: Pick<HubDataPayload, "clubs" | "pathways" | "guides">,
+  data: Pick<HubDataPayload, "clubs" | "pathways" | "guides" | "athletics">,
 ): SearchIndex {
   const documents: IndexedDocument[] = [];
 
@@ -213,6 +234,27 @@ export function buildSearchIndex(
         makeField("Grades", pathway.Grade_Levels, 3),
         makeField("Prerequisites", pathway.Prerequisites_And_Eligibility, 2),
         makeField("Details", pathway.Description_And_Details, 1),
+      ],
+    });
+  }
+
+  for (const sport of data.athletics) {
+    const ref: HubRecordRef = { kind: "athletics", record: sport };
+    documents.push({
+      id: getRecordId(ref),
+      ref,
+      title: getRecordTitle(ref),
+      category: getRecordCategory(ref),
+      subtitle: getRecordSubtitle(ref),
+      defaultSnippet: sport.Tryout_And_Eligibility || sport.Schedule_And_Info,
+      fields: [
+        makeField("Sport Name", sport.Sport_Name, 10, true),
+        makeField("Season", sport.Season, 5),
+        makeField("Team Scope", sport.School_Scope, 5),
+        makeField("Levels Offered", sport.Levels_Offered, 4),
+        makeField("Tryouts & Eligibility", sport.Tryout_And_Eligibility, 3),
+        makeField("Program Info", sport.Schedule_And_Info, 2),
+        makeField("Sport ID", sport.Sport_ID, 2),
       ],
     });
   }
@@ -467,7 +509,12 @@ export function searchHub(
     });
   }
 
-  const sectionOrder: readonly HubRecordKind[] = ["guide", "pathway", "club"];
+  const sectionOrder: readonly HubRecordKind[] = [
+    "guide",
+    "pathway",
+    "athletics",
+    "club",
+  ];
   const grouped: SearchResultGroup[] = [];
 
   for (const kind of sectionOrder) {
