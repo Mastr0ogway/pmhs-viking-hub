@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
+  BookMarked,
   BookOpen,
   CalendarRange,
   CheckCircle2,
@@ -19,16 +20,21 @@ import { CategoryPill } from "@/components/hub/ui/CategoryPill";
 import { CourseBlockPlanner } from "@/components/hub/ui/CourseBlockPlanner";
 import { CourseProgressionFlowchart } from "@/components/hub/ui/CourseProgressionFlowchart";
 import { SectionHeader } from "@/components/hub/ui/SectionHeader";
+import { StudyVaultView } from "@/components/hub/ui/StudyVaultView";
 import {
   parseProgressionSteps,
   parseStructuredProgramList,
   tallyByField,
 } from "@/lib/format";
 import type { HubRecordRef, PathwaysMode } from "@/lib/hub-records";
-import type { AcademicPathwayRecord } from "@/types/hub";
+import type {
+  AcademicPathwayRecord,
+  StudyResourceRecord,
+} from "@/types/hub";
 
 interface PathwaysViewProps {
   records: readonly AcademicPathwayRecord[];
+  studyVault: readonly StudyResourceRecord[];
   mode: PathwaysMode;
   onModeChange: (mode: PathwaysMode) => void;
   selectedTrack: string;
@@ -39,6 +45,7 @@ interface PathwaysViewProps {
 
 export function PathwaysView({
   records,
+  studyVault,
   mode,
   onModeChange,
   selectedTrack,
@@ -133,28 +140,28 @@ export function PathwaysView({
         />
       </div>
 
-      {/* 2-Mode Switcher: Browse Pathways & Policies vs. Interactive 4-Year Planner */}
+      {/* 3-Mode Switcher: Browse Pathways & Policies | Interactive 4-Year Planner | Study Vault */}
       <div
         role="tablist"
         aria-label="Academic Pathways Mode"
-        className="no-print grid grid-cols-1 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-2xs sm:grid-cols-2"
+        className="no-print grid grid-cols-1 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-2xs sm:grid-cols-3"
       >
         <button
           type="button"
           role="tab"
           aria-selected={mode === "browse"}
           onClick={() => onModeChange("browse")}
-          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
             mode === "browse"
               ? "bg-navy text-white shadow-xs"
               : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
           }`}
         >
           <GraduationCap
-            className={`h-4 w-4 ${mode === "browse" ? "text-gold" : "text-navy"}`}
+            className={`h-4 w-4 shrink-0 ${mode === "browse" ? "text-gold" : "text-navy"}`}
             aria-hidden="true"
           />
-          <span>Browse Pathways &amp; Policies</span>
+          <span className="truncate">Browse Pathways &amp; Policies</span>
           <span
             className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold ${
               mode === "browse"
@@ -171,17 +178,17 @@ export function PathwaysView({
           role="tab"
           aria-selected={mode === "planner"}
           onClick={() => onModeChange("planner")}
-          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
             mode === "planner"
               ? "bg-navy text-white shadow-xs"
               : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
           }`}
         >
           <CalendarRange
-            className={`h-4 w-4 ${mode === "planner" ? "text-gold" : "text-navy"}`}
+            className={`h-4 w-4 shrink-0 ${mode === "planner" ? "text-gold" : "text-navy"}`}
             aria-hidden="true"
           />
-          <span>Interactive 4-Year Planner</span>
+          <span className="truncate">Interactive 4-Year Planner</span>
           <span
             className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
               mode === "planner"
@@ -189,13 +196,46 @@ export function PathwaysView({
                 : "border border-gold/60 bg-gold-light text-navy-dark"
             }`}
           >
-            Grades 9–12
+            9–12
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "study"}
+          onClick={() => onModeChange("study")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+            mode === "study"
+              ? "bg-navy text-white shadow-xs"
+              : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
+          }`}
+        >
+          <BookMarked
+            className={`h-4 w-4 shrink-0 ${mode === "study" ? "text-gold" : "text-navy"}`}
+            aria-hidden="true"
+          />
+          <span className="truncate">Study Vault</span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold ${
+              mode === "study"
+                ? "bg-gold text-navy-dark"
+                : "border border-gold/60 bg-gold-light text-navy-dark"
+            }`}
+          >
+            {studyVault.length}
           </span>
         </button>
       </div>
 
       {mode === "planner" ? (
         <CourseBlockPlanner pathways={records} onOpenRecord={onOpenRecord} />
+      ) : mode === "study" ? (
+        <StudyVaultView
+          records={studyVault}
+          onOpenRecord={onOpenRecord}
+          onOpenSearch={onOpenSearch}
+        />
       ) : (
         <>
           {/* Department, Track & Instant Search Filter Bar */}

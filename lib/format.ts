@@ -358,6 +358,90 @@ export function isCombinedSchoolScope(schoolScope: string): boolean {
   return /\b(combined|sutherland|panthers)\b/i.test(schoolScope);
 }
 
+const MONTH_ABBREVS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+] as const;
+
+/**
+ * Deterministic `YYYY-MM-DD` date string in `America/New_York` derived from an ISO timestamp
+ * so Server Component HTML and initial Client hydration match 100%.
+ */
+export function getEasternDateYmd(isoTimestamp: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) {
+    return "2026-01-01";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const month = parts.find((p) => p.type === "month")?.value ?? "01";
+  const day = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${year}-${month}-${day}`;
+}
+
+export interface YmdDateParts {
+  year: number;
+  month: number;
+  monthShort: string;
+  day: number;
+}
+
+export function parseYmdDateParts(ymd: string): YmdDateParts | null {
+  const match = ymd.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return {
+    year,
+    month,
+    monthShort: MONTH_ABBREVS[month - 1],
+    day,
+  };
+}
+
+export function daysBetweenYmd(fromYmd: string, toYmd: string): number | null {
+  const from = parseYmdDateParts(fromYmd);
+  const to = parseYmdDateParts(toYmd);
+  if (!from || !to) return null;
+  const fromUtc = Date.UTC(from.year, from.month - 1, from.day);
+  const toUtc = Date.UTC(to.year, to.month - 1, to.day);
+  return Math.round((toUtc - fromUtc) / 86_400_000);
+}
+
+export function isKeyDateUpcomingOrActive(
+  event: { Start_Date: string; End_Date: string },
+  referenceYmd: string,
+): boolean {
+  const effectiveEnd = (event.End_Date || event.Start_Date).trim();
+  return effectiveEnd >= referenceYmd;
+}
+
+export function isKeyDateActiveNow(
+  event: { Start_Date: string; End_Date: string },
+  referenceYmd: string,
+): boolean {
+  const start = event.Start_Date.trim();
+  const end = (event.End_Date || event.Start_Date).trim();
+  return Boolean(start) && start <= referenceYmd && end >= referenceYmd;
+}
+
 export function tallyByField<T>(
   records: readonly T[],
   selector: (item: T) => string,

@@ -46,11 +46,36 @@ export interface AthleticsRecord {
   Last_Verified: string;
 }
 
+export interface KeyDateRecord {
+  Event_ID: string;
+  Title: string;
+  Category: string;
+  Start_Date: string;
+  End_Date: string;
+  Display_Date: string;
+  Details: string;
+  Official_URL: string;
+}
+
+export interface StudyResourceRecord {
+  Resource_ID: string;
+  Course_Name: string;
+  Department: string;
+  Resource_Title: string;
+  Resource_Type: string;
+  Student_Tips_And_Advice: string;
+  Resource_URL: string;
+  Contributor_Role: string;
+  Last_Verified: string;
+}
+
 export interface HubDataPayload {
   clubs: ClubRecord[];
   pathways: AcademicPathwayRecord[];
   guides: StudentActionGuideRecord[];
   athletics: AthleticsRecord[];
+  keyDates: KeyDateRecord[];
+  studyVault: StudyResourceRecord[];
   fetchedAt: string;
 }
 
@@ -58,7 +83,9 @@ export type SheetTabName =
   | "Clubs_Directory"
   | "Academic_Pathways"
   | "Student_Action_Guides"
-  | "Athletics_Directory";
+  | "Athletics_Directory"
+  | "Key_Dates"
+  | "Study_Vault";
 
 export const CLUB_COLUMNS = [
   "Club_ID",
@@ -108,6 +135,29 @@ export const ATHLETICS_COLUMNS = [
   "Last_Verified",
 ] as const satisfies readonly (keyof AthleticsRecord)[];
 
+export const KEY_DATES_COLUMNS = [
+  "Event_ID",
+  "Title",
+  "Category",
+  "Start_Date",
+  "End_Date",
+  "Display_Date",
+  "Details",
+  "Official_URL",
+] as const satisfies readonly (keyof KeyDateRecord)[];
+
+export const STUDY_VAULT_COLUMNS = [
+  "Resource_ID",
+  "Course_Name",
+  "Department",
+  "Resource_Title",
+  "Resource_Type",
+  "Student_Tips_And_Advice",
+  "Resource_URL",
+  "Contributor_Role",
+  "Last_Verified",
+] as const satisfies readonly (keyof StudyResourceRecord)[];
+
 // Compile-time exhaustiveness assertions: ensure every interface key is listed in its column array.
 type AssertAllKeys<T, Cols extends readonly (keyof T)[]> = Exclude<
   keyof T,
@@ -129,7 +179,17 @@ const _assertAthleticsColumns: AssertAllKeys<
   AthleticsRecord,
   typeof ATHLETICS_COLUMNS
 > = true;
+const _assertKeyDateColumns: AssertAllKeys<
+  KeyDateRecord,
+  typeof KEY_DATES_COLUMNS
+> = true;
+const _assertStudyVaultColumns: AssertAllKeys<
+  StudyResourceRecord,
+  typeof STUDY_VAULT_COLUMNS
+> = true;
 void _assertClubColumns;
 void _assertPathwayColumns;
 void _assertGuideColumns;
 void _assertAthleticsColumns;
+void _assertKeyDateColumns;
+void _assertStudyVaultColumns;

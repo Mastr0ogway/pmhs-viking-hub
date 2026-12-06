@@ -9,6 +9,8 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BookMarked,
+  Calendar,
   CalendarRange,
   Compass,
   CornerDownLeft,
@@ -44,7 +46,9 @@ import type {
   AcademicPathwayRecord,
   AthleticsRecord,
   ClubRecord,
+  KeyDateRecord,
   StudentActionGuideRecord,
+  StudyResourceRecord,
 } from "@/types/hub";
 
 interface CommandSearchModalProps {
@@ -56,17 +60,26 @@ interface CommandSearchModalProps {
   onSelectView: (view: HubView) => void;
   onOpenCoursePlanner: () => void;
   onOpenAthletics: () => void;
+  onOpenKeyDates: () => void;
+  onOpenStudyVault: () => void;
   searchIndex: SearchIndex;
   quickChips: readonly QuickChipItem[];
   clubs: readonly ClubRecord[];
   athletics: readonly AthleticsRecord[];
   pathways: readonly AcademicPathwayRecord[];
   guides: readonly StudentActionGuideRecord[];
+  keyDates: readonly KeyDateRecord[];
+  studyVault: readonly StudyResourceRecord[];
 }
 
 interface NavJumpCommand {
   id: string;
-  action: "pathfinder" | "course-planner" | "athletics";
+  action:
+    | "pathfinder"
+    | "course-planner"
+    | "athletics"
+    | "key-dates"
+    | "study-vault";
   title: string;
   subtitle: string;
   badge: string;
@@ -97,6 +110,22 @@ const EMPTY_QUERY_JUMP_COMMANDS: readonly NavJumpCommand[] = [
       "Browse Fall, Winter & Spring Mendon and Pittsford Combined teams, levels & clearance info",
     badge: "Athletics",
   },
+  {
+    id: "jump-key-dates",
+    action: "key-dates",
+    title: "2026–2027 Breaks & Key Dates",
+    subtitle:
+      "District recesses, Regents & AP exam windows, course selection & sports registration dates",
+    badge: "Calendar",
+  },
+  {
+    id: "jump-study-vault",
+    action: "study-vault",
+    title: "Student Study Vault",
+    subtitle:
+      "Advisor-moderated free exam banks, AP & Regents review sites, and upperclassman study tips",
+    badge: "Study Vault",
+  },
 ];
 
 type PaletteFlatEntry =
@@ -119,6 +148,10 @@ function KindIcon({
     return <GraduationCap className={iconClass} aria-hidden="true" />;
   if (kind === "athletics")
     return <Trophy className={iconClass} aria-hidden="true" />;
+  if (kind === "keyDate")
+    return <Calendar className={iconClass} aria-hidden="true" />;
+  if (kind === "study")
+    return <BookMarked className={iconClass} aria-hidden="true" />;
   return <Users className={iconClass} aria-hidden="true" />;
 }
 
@@ -131,12 +164,16 @@ export function CommandSearchModal({
   onSelectView,
   onOpenCoursePlanner,
   onOpenAthletics,
+  onOpenKeyDates,
+  onOpenStudyVault,
   searchIndex,
   quickChips,
   clubs,
   athletics,
   pathways,
   guides,
+  keyDates,
+  studyVault,
 }: CommandSearchModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -252,6 +289,14 @@ export function CommandSearchModal({
     }
     if (command.action === "athletics") {
       onOpenAthletics();
+      return;
+    }
+    if (command.action === "key-dates") {
+      onOpenKeyDates();
+      return;
+    }
+    if (command.action === "study-vault") {
+      onOpenStudyVault();
       return;
     }
     onSelectView("pathfinder");
@@ -505,6 +550,22 @@ export function CommandSearchModal({
                                       )}
                                       aria-hidden="true"
                                     />
+                                  ) : cmd.action === "key-dates" ? (
+                                    <Calendar
+                                      className={cn(
+                                        "h-4 w-4 shrink-0",
+                                        isSelected ? "text-gold" : "text-navy",
+                                      )}
+                                      aria-hidden="true"
+                                    />
+                                  ) : cmd.action === "study-vault" ? (
+                                    <BookMarked
+                                      className={cn(
+                                        "h-4 w-4 shrink-0",
+                                        isSelected ? "text-gold" : "text-navy",
+                                      )}
+                                      aria-hidden="true"
+                                    />
                                   ) : (
                                     <Compass
                                       className={cn(
@@ -689,8 +750,13 @@ export function CommandSearchModal({
               </div>
 
               <span className="font-mono text-[11px] font-semibold text-navy">
-                {clubs.length} clubs · {athletics.length} sports ·{" "}
-                {pathways.length} pathways · {guides.length} guides
+                {clubs.length +
+                  athletics.length +
+                  pathways.length +
+                  guides.length +
+                  keyDates.length +
+                  studyVault.length}{" "}
+                live records · 6 tabs
               </span>
             </div>
           </motion.div>

@@ -35,6 +35,8 @@ interface AdminMaintenanceModalProps {
   athleticsCount: number;
   pathwayCount: number;
   guideCount: number;
+  keyDateCount: number;
+  studyVaultCount: number;
   totalGuideSteps: number;
   fetchedAt: string;
 }
@@ -46,6 +48,8 @@ export function AdminMaintenanceModal({
   athleticsCount,
   pathwayCount,
   guideCount,
+  keyDateCount,
+  studyVaultCount,
   totalGuideSteps,
   fetchedAt,
 }: AdminMaintenanceModalProps) {
@@ -60,7 +64,13 @@ export function AdminMaintenanceModal({
   });
 
   const easternTime = formatEasternTimestamp(fetchedAt);
-  const totalRecords = clubCount + athleticsCount + pathwayCount + guideCount;
+  const totalRecords =
+    clubCount +
+    athleticsCount +
+    pathwayCount +
+    guideCount +
+    keyDateCount +
+    studyVaultCount;
 
   return (
     <AnimatePresence>
@@ -159,12 +169,15 @@ export function AdminMaintenanceModal({
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-lg border border-gold/50 bg-gold-light px-2.5 py-1 font-mono text-[11px] font-extrabold text-navy-dark">
                       <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      <span>ISR Revalidate: {ISR_REVALIDATE_SECONDS}s</span>
+                      <span>ISR: {ISR_REVALIDATE_SECONDS}s</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-navy">
+                      <span>{totalGuideSteps} checklist steps</span>
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
                     <p className="font-mono text-2xl font-extrabold text-navy">
                       {clubCount}
@@ -197,12 +210,20 @@ export function AdminMaintenanceModal({
                       Action Guides
                     </p>
                   </div>
-                  <div className="col-span-2 rounded-xl border border-slate-200/90 bg-white p-3.5 sm:col-span-1">
+                  <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
                     <p className="font-mono text-2xl font-extrabold text-navy">
-                      {totalGuideSteps}
+                      {keyDateCount}
                     </p>
                     <p className="mt-0.5 text-xs font-semibold text-slate-600">
-                      Checklist Steps
+                      2026–2027 Key Dates
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
+                    <p className="font-mono text-2xl font-extrabold text-navy">
+                      {studyVaultCount}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-600">
+                      Study Vault Resources
                     </p>
                   </div>
                 </div>
@@ -276,9 +297,17 @@ export function AdminMaintenanceModal({
                         <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">
                           Academic_Pathways
                         </code>
-                        , or{" "}
+                        ,{" "}
                         <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">
                           Student_Action_Guides
+                        </code>
+                        ,{" "}
+                        <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">
+                          Key_Dates
+                        </code>
+                        , or advisor-moderated{" "}
+                        <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-navy">
+                          Study_Vault
                         </code>
                         .
                       </p>
@@ -456,8 +485,13 @@ export function AdminMaintenanceModal({
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                       No student accounts, grades, schedules, or private
-                      records. Contact routing points to staff and offices; any
-                      student-leader names are ones the club chose to publish.
+                      records. Contact routing points to staff and offices, and{" "}
+                      <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-navy">
+                        Study_Vault
+                      </code>{" "}
+                      is strictly advisor-moderated—vetted free study tools and
+                      constructive advice only, with zero unmoderated comments
+                      or teacher ratings.
                     </p>
                   </div>
 

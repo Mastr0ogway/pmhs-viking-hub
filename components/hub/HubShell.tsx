@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { AdminMaintenanceModal } from "@/components/hub/AdminMaintenanceModal";
@@ -45,7 +45,8 @@ interface HubShellProps {
 }
 
 export function HubShell({ data }: HubShellProps) {
-  const { clubs, pathways, guides, athletics, fetchedAt } = data;
+  const { clubs, pathways, guides, athletics, keyDates, studyVault, fetchedAt } =
+    data;
 
   const [activeView, setActiveView] = useState<HubView>("overview");
   const [pathfinderTopic, setPathfinderTopic] = useState<PathfinderTopicSlug>(
@@ -65,10 +66,19 @@ export function HubShell({ data }: HubShellProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [previewRecord, setPreviewRecord] = useState<HubRecordRef | null>(null);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const pendingScrollTargetRef = useRef<string | null>(null);
 
   const searchIndex = useMemo(
-    () => buildSearchIndex({ clubs, pathways, guides, athletics }),
-    [clubs, pathways, guides, athletics],
+    () =>
+      buildSearchIndex({
+        clubs,
+        pathways,
+        guides,
+        athletics,
+        keyDates,
+        studyVault,
+      }),
+    [clubs, pathways, guides, athletics, keyDates, studyVault],
   );
 
   const totalGuideSteps = useMemo(
@@ -160,6 +170,41 @@ export function HubShell({ data }: HubShellProps) {
     setPreviewRecord(null);
     pushHash(formatPathwaysHash({ mode: "planner", recordId: null }));
   }, [pushHash]);
+
+  const handleOpenStudyVault = useCallback(() => {
+    setActiveView("pathways");
+    setPathwaysMode("study");
+    setPreviewRecord(null);
+    pushHash(formatPathwaysHash({ mode: "study", recordId: null }));
+  }, [pushHash]);
+
+  const handleOpenKeyDates = useCallback(() => {
+    setPreviewRecord(null);
+    if (activeView === "overview") {
+      if (typeof window !== "undefined") {
+        document
+          .getElementById("key-dates-section")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+    pendingScrollTargetRef.current = "key-dates-section";
+    setActiveView("overview");
+    pushHash("", false);
+  }, [activeView, pushHash]);
+
+  useEffect(() => {
+    if (activeView !== "overview") return;
+    const targetId = pendingScrollTargetRef.current;
+    if (!targetId) return;
+    pendingScrollTargetRef.current = null;
+    const frameId = window.requestAnimationFrame(() => {
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [activeView]);
 
   const handleOpenPathfinder = useCallback(
     (topicSlug?: PathfinderTopicSlug) => {
@@ -294,7 +339,7 @@ export function HubShell({ data }: HubShellProps) {
         const targetView = KIND_TO_VIEW[ref.kind];
         setActiveView(targetView);
         if (targetView === "pathways") {
-          setPathwaysMode("browse");
+          setPathwaysMode(ref.kind === "study" ? "study" : "browse");
         }
         if (targetView === "clubs") {
           setActivitiesMode(ref.kind === "athletics" ? "athletics" : "clubs");
@@ -361,8 +406,9 @@ export function HubShell({ data }: HubShellProps) {
               query: trimmedQuery || null,
               recordId: null,
             })
-          : activeView === "pathways" && pathwaysMode === "planner"
-            ? formatPathwaysHash({ mode: "planner", recordId: null })
+          : activeView === "pathways" &&
+              (pathwaysMode === "planner" || pathwaysMode === "study")
+            ? formatPathwaysHash({ mode: pathwaysMode, recordId: null })
             : activeView === "clubs" && activitiesMode === "athletics"
               ? formatActivitiesHash({ mode: "athletics", recordId: null })
               : activeView === "overview"
@@ -397,7 +443,10 @@ export function HubShell({ data }: HubShellProps) {
 
       if (view === "clubs" && mode === "athletics") {
         const matched = recordId
-          ? findRecordById({ clubs, pathways, guides, athletics }, recordId)
+          ? findRecordById(
+              { clubs, pathways, guides, athletics, keyDates, studyVault },
+              recordId,
+            )
           : null;
 
         setActiveView("clubs");
@@ -418,17 +467,20 @@ export function HubShell({ data }: HubShellProps) {
         return;
       }
 
-      if (view === "pathways" && mode === "planner") {
+      if (view === "pathways" && (mode === "planner" || mode === "study")) {
         const matched = recordId
-          ? findRecordById({ clubs, pathways, guides, athletics }, recordId)
+          ? findRecordById(
+              { clubs, pathways, guides, athletics, keyDates, studyVault },
+              recordId,
+            )
           : null;
 
         setActiveView("pathways");
-        setPathwaysMode("planner");
+        setPathwaysMode(mode);
         setPreviewRecord(matched);
 
         const cleanHash = formatPathwaysHash({
-          mode: "planner",
+          mode,
           recordId: matched ? getRecordId(matched) : null,
         });
         if (window.location.hash !== cleanHash) {
@@ -444,7 +496,10 @@ export function HubShell({ data }: HubShellProps) {
       if (view === "pathfinder") {
         const validTopic = isPathfinderTopicSlug(topic) ? topic : null;
         const matched = recordId
-          ? findRecordById({ clubs, pathways, guides, athletics }, recordId)
+          ? findRecordById(
+              { clubs, pathways, guides, athletics, keyDates, studyVault },
+              recordId,
+            )
           : null;
 
         setActiveView("pathfinder");
@@ -481,7 +536,7 @@ export function HubShell({ data }: HubShellProps) {
 
       if (recordId) {
         const matched = findRecordById(
-          { clubs, pathways, guides, athletics },
+          { clubs, pathways, guides, athletics, keyDates, studyVault },
           recordId,
         );
         if (matched) {
@@ -489,7 +544,7 @@ export function HubShell({ data }: HubShellProps) {
           const canonicalHash = formatRecordHash(matched);
           setActiveView(targetView);
           if (targetView === "pathways") {
-            setPathwaysMode("browse");
+            setPathwaysMode(matched.kind === "study" ? "study" : "browse");
           }
           if (targetView === "clubs") {
             setActivitiesMode(
@@ -547,7 +602,7 @@ export function HubShell({ data }: HubShellProps) {
       window.removeEventListener("hashchange", syncFromLocation);
       window.removeEventListener("popstate", syncFromLocation);
     };
-  }, [clubs, pathways, guides, athletics]);
+  }, [clubs, pathways, guides, athletics, keyDates, studyVault]);
 
   // Global keyboard shortcuts: ⌘K / Ctrl+K and "/"
   useEffect(() => {
@@ -640,9 +695,13 @@ export function HubShell({ data }: HubShellProps) {
                   athletics={athletics}
                   pathways={pathways}
                   guides={guides}
+                  keyDates={keyDates}
+                  studyVaultCount={studyVault.length}
+                  fetchedAt={fetchedAt}
                   onSelectView={selectView}
                   onOpenPathfinder={handleOpenPathfinder}
                   onOpenAthletics={handleOpenAthletics}
+                  onOpenStudyVault={handleOpenStudyVault}
                   onSelectClubCategory={handleSelectClubCategoryFromOverview}
                   onSelectPathwayTrack={handleSelectPathwayTrackFromOverview}
                   onSelectGuideCategory={handleSelectGuideCategoryFromOverview}
@@ -682,6 +741,7 @@ export function HubShell({ data }: HubShellProps) {
             {activeView === "pathways" && (
               <PathwaysView
                 records={pathways}
+                studyVault={studyVault}
                 mode={pathwaysMode}
                 onModeChange={handleSelectPathwaysMode}
                 selectedTrack={selectedPathwayTrack}
@@ -717,7 +777,12 @@ export function HubShell({ data }: HubShellProps) {
               <span>·</span>
               <span>
                 Live Google Sheet CMS (
-                {clubs.length + athletics.length + pathways.length + guides.length}{" "}
+                {clubs.length +
+                  athletics.length +
+                  pathways.length +
+                  guides.length +
+                  keyDates.length +
+                  studyVault.length}{" "}
                 records) · Synced {easternTimestamp} ET
               </span>
             </div>
@@ -746,18 +811,22 @@ export function HubShell({ data }: HubShellProps) {
           onSelectView={selectView}
           onOpenCoursePlanner={handleOpenCoursePlanner}
           onOpenAthletics={handleOpenAthletics}
+          onOpenKeyDates={handleOpenKeyDates}
+          onOpenStudyVault={handleOpenStudyVault}
           searchIndex={searchIndex}
           quickChips={liveQuickChips}
           clubs={clubs}
           athletics={athletics}
           pathways={pathways}
           guides={guides}
+          keyDates={keyDates}
+          studyVault={studyVault}
         />
 
         {/* Shared Record Quick-Preview Slide-Over Drawer */}
         <RecordPreviewDrawer
           recordRef={previewRecord}
-          data={{ clubs, pathways, guides, athletics }}
+          data={{ clubs, pathways, guides, athletics, keyDates, studyVault }}
           onClose={handleCloseDrawer}
           onSelectRecord={handleSelectRecord}
           onFilterClubsByAdvisor={handleFilterClubsByAdvisor}
@@ -772,6 +841,8 @@ export function HubShell({ data }: HubShellProps) {
           athleticsCount={athletics.length}
           pathwayCount={pathways.length}
           guideCount={guides.length}
+          keyDateCount={keyDates.length}
+          studyVaultCount={studyVault.length}
           totalGuideSteps={totalGuideSteps}
           fetchedAt={fetchedAt}
         />

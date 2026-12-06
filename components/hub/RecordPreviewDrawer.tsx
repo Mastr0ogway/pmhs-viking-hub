@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowUpRight,
+  BookMarked,
   BookOpen,
   Calendar,
   Check,
@@ -16,12 +17,14 @@ import {
   GraduationCap,
   Info,
   Layers,
+  Lightbulb,
   Link2,
   MapPin,
   PhoneCall,
   Printer,
   Search,
   Shield,
+  ShieldCheck,
   Sparkles,
   Trophy,
   User,
@@ -59,7 +62,10 @@ import type { HubDataPayload } from "@/types/hub";
 
 interface RecordPreviewDrawerProps {
   recordRef: HubRecordRef | null;
-  data: Pick<HubDataPayload, "clubs" | "pathways" | "guides" | "athletics">;
+  data: Pick<
+    HubDataPayload,
+    "clubs" | "pathways" | "guides" | "athletics" | "keyDates" | "studyVault"
+  >;
   onClose: () => void;
   onSelectRecord: (ref: HubRecordRef) => void;
   onFilterClubsByAdvisor: (advisorName: string) => void;
@@ -160,6 +166,18 @@ export function RecordPreviewDrawer({
                               aria-hidden="true"
                             />
                           )}
+                          {recordRef.kind === "keyDate" && (
+                            <Calendar
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {recordRef.kind === "study" && (
+                            <BookMarked
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
                           <span>{KIND_LABEL[recordRef.kind]}</span>
                         </span>
 
@@ -237,6 +255,16 @@ export function RecordPreviewDrawer({
                           }
                         >
                           {recordRef.record.School_Scope}
+                        </span>
+                      )}
+                      {recordRef.kind === "keyDate" && (
+                        <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">
+                          {recordRef.record.Display_Date}
+                        </span>
+                      )}
+                      {recordRef.kind === "study" && (
+                        <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">
+                          {recordRef.record.Department}
                         </span>
                       )}
                     </div>
@@ -769,6 +797,177 @@ export function RecordPreviewDrawer({
                                       aria-hidden="true"
                                     />
                                     {sport.Last_Verified}
+                                  </dd>
+                                </div>
+                              </dl>
+                            </div>
+                          </>
+                        );
+                      })()}
+
+                    {/* KEY DATE RECORD BODY */}
+                    {recordRef.kind === "keyDate" &&
+                      (() => {
+                        const event = recordRef.record;
+                        const isMultiDay =
+                          Boolean(event.End_Date) &&
+                          event.End_Date !== event.Start_Date;
+
+                        return (
+                          <>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div className="rounded-2xl border border-slate-200 bg-surface p-4">
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                  <Calendar
+                                    className="h-3.5 w-3.5 text-navy"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Date Window</span>
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-navy">
+                                  {event.Display_Date}
+                                </p>
+                              </div>
+
+                              <div className="rounded-2xl border border-slate-200 bg-surface p-4">
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                  <Clock
+                                    className="h-3.5 w-3.5 text-navy"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Calendar Dates</span>
+                                </p>
+                                <p className="mt-1 font-mono text-xs font-bold text-navy">
+                                  {isMultiDay
+                                    ? `${event.Start_Date} → ${event.End_Date}`
+                                    : event.Start_Date}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="rounded-2xl border border-gold/55 bg-gold-light/55 p-5">
+                              <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-navy-dark">
+                                <Sparkles
+                                  className="h-4 w-4 text-navy"
+                                  aria-hidden="true"
+                                />
+                                <span>Event Details &amp; Student Notes</span>
+                              </h3>
+                              <p className="mt-2 text-sm leading-relaxed text-navy-dark whitespace-pre-line">
+                                <PhoneLinkedText text={event.Details} />
+                              </p>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200/80 bg-surface p-4 text-xs text-slate-500">
+                              <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-400">
+                                <Info
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Record Details</span>
+                              </p>
+                              <dl className="mt-2 grid grid-cols-2 gap-2">
+                                <div>
+                                  <dt className="text-[11px] text-slate-400">
+                                    Event ID
+                                  </dt>
+                                  <dd className="font-mono font-semibold text-slate-700">
+                                    {event.Event_ID}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-[11px] text-slate-400">
+                                    Category
+                                  </dt>
+                                  <dd className="font-semibold text-slate-700">
+                                    {event.Category}
+                                  </dd>
+                                </div>
+                              </dl>
+                            </div>
+                          </>
+                        );
+                      })()}
+
+                    {/* STUDY VAULT RESOURCE RECORD BODY */}
+                    {recordRef.kind === "study" &&
+                      (() => {
+                        const resource = recordRef.record;
+                        return (
+                          <>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div className="rounded-2xl border border-slate-200 bg-surface p-4">
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                  <BookOpen
+                                    className="h-3.5 w-3.5 text-navy"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Course / Exam Focus</span>
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-navy">
+                                  {resource.Course_Name}
+                                </p>
+                              </div>
+
+                              <div className="rounded-2xl border border-slate-200 bg-surface p-4">
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                  <ShieldCheck
+                                    className="h-3.5 w-3.5 text-emerald-600"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Moderation Status</span>
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-emerald-800">
+                                  {resource.Contributor_Role}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="rounded-2xl border border-gold/60 bg-gold-light/65 p-5">
+                              <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-navy-dark">
+                                <Lightbulb
+                                  className="h-4 w-4 text-navy"
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  Student Study Tips &amp; Incoming-Student
+                                  Advice
+                                </span>
+                              </h3>
+                              <p className="mt-2 text-sm font-medium leading-relaxed text-navy-dark whitespace-pre-line">
+                                <PhoneLinkedText
+                                  text={resource.Student_Tips_And_Advice}
+                                />
+                              </p>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200/80 bg-surface p-4 text-xs text-slate-500">
+                              <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-400">
+                                <Info
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Record Details</span>
+                              </p>
+                              <dl className="mt-2 grid grid-cols-2 gap-2">
+                                <div>
+                                  <dt className="text-[11px] text-slate-400">
+                                    Resource ID
+                                  </dt>
+                                  <dd className="font-mono font-semibold text-slate-700">
+                                    {resource.Resource_ID}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-[11px] text-slate-400">
+                                    Last Verified
+                                  </dt>
+                                  <dd className="inline-flex items-center gap-1 font-mono font-semibold text-slate-700">
+                                    <Calendar
+                                      className="h-3 w-3 text-slate-400"
+                                      aria-hidden="true"
+                                    />
+                                    {resource.Last_Verified}
                                   </dd>
                                 </div>
                               </dl>

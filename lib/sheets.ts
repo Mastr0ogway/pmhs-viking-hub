@@ -3,16 +3,22 @@ import {
   ATHLETICS_COLUMNS,
   CLUB_COLUMNS,
   GUIDE_COLUMNS,
+  KEY_DATES_COLUMNS,
   PATHWAY_COLUMNS,
+  STUDY_VAULT_COLUMNS,
   type AcademicPathwayRecord,
   type AthleticsRecord,
   type ClubRecord,
   type HubDataPayload,
+  type KeyDateRecord,
   type SheetTabName,
   type StudentActionGuideRecord,
+  type StudyResourceRecord,
 } from "@/types/hub";
 
 export const ATHLETICS_HEADERS = ATHLETICS_COLUMNS;
+export const KEY_DATES_HEADERS = KEY_DATES_COLUMNS;
+export const STUDY_VAULT_HEADERS = STUDY_VAULT_COLUMNS;
 
 export const DEFAULT_SPREADSHEET_ID =
   "1-ISkIy25T4lW8bFitajkR7LMeePuCiOaKhwDVqBqFVs";
@@ -136,30 +142,39 @@ export async function fetchSheet<T extends StringRecord<T>>(
 }
 
 export async function getAllHubData(): Promise<HubDataPayload> {
-  const [clubs, pathways, guides, athletics] = await Promise.all([
-    fetchSheet<ClubRecord>("Clubs_Directory", CLUB_COLUMNS, "Club_ID"),
-    fetchSheet<AcademicPathwayRecord>(
-      "Academic_Pathways",
-      PATHWAY_COLUMNS,
-      "Pathway_ID",
-    ),
-    fetchSheet<StudentActionGuideRecord>(
-      "Student_Action_Guides",
-      GUIDE_COLUMNS,
-      "Guide_ID",
-    ),
-    fetchSheet<AthleticsRecord>(
-      "Athletics_Directory",
-      ATHLETICS_HEADERS,
-      "Sport_ID",
-    ),
-  ]);
+  const [clubs, pathways, guides, athletics, keyDates, studyVault] =
+    await Promise.all([
+      fetchSheet<ClubRecord>("Clubs_Directory", CLUB_COLUMNS, "Club_ID"),
+      fetchSheet<AcademicPathwayRecord>(
+        "Academic_Pathways",
+        PATHWAY_COLUMNS,
+        "Pathway_ID",
+      ),
+      fetchSheet<StudentActionGuideRecord>(
+        "Student_Action_Guides",
+        GUIDE_COLUMNS,
+        "Guide_ID",
+      ),
+      fetchSheet<AthleticsRecord>(
+        "Athletics_Directory",
+        ATHLETICS_HEADERS,
+        "Sport_ID",
+      ),
+      fetchSheet<KeyDateRecord>("Key_Dates", KEY_DATES_HEADERS, "Event_ID"),
+      fetchSheet<StudyResourceRecord>(
+        "Study_Vault",
+        STUDY_VAULT_HEADERS,
+        "Resource_ID",
+      ),
+    ]);
 
   return {
     clubs,
     pathways,
     guides,
     athletics,
+    keyDates,
+    studyVault,
     fetchedAt: new Date().toISOString(),
   };
 }

@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { CategoryPill } from "@/components/hub/ui/CategoryPill";
+import { KeyDatesSection } from "@/components/hub/ui/KeyDatesSection";
 import { parseGuideSteps, tallyByField } from "@/lib/format";
 import { useGuideProgress } from "@/lib/guide-progress";
 import type { HubRecordRef, HubView } from "@/lib/hub-records";
@@ -17,6 +18,7 @@ import type {
   AcademicPathwayRecord,
   AthleticsRecord,
   ClubRecord,
+  KeyDateRecord,
   StudentActionGuideRecord,
 } from "@/types/hub";
 
@@ -25,9 +27,13 @@ interface OverviewDashboardProps {
   athletics: readonly AthleticsRecord[];
   pathways: readonly AcademicPathwayRecord[];
   guides: readonly StudentActionGuideRecord[];
+  keyDates: readonly KeyDateRecord[];
+  studyVaultCount: number;
+  fetchedAt: string;
   onSelectView: (view: HubView) => void;
   onOpenPathfinder: (topicSlug?: PathfinderTopicSlug) => void;
   onOpenAthletics: () => void;
+  onOpenStudyVault: () => void;
   onSelectClubCategory: (category: string) => void;
   onSelectPathwayTrack: (track: string) => void;
   onSelectGuideCategory: (category: string) => void;
@@ -52,9 +58,13 @@ export function OverviewDashboard({
   athletics,
   pathways,
   guides,
+  keyDates,
+  studyVaultCount,
+  fetchedAt,
   onSelectView,
   onOpenPathfinder,
   onOpenAthletics,
+  onOpenStudyVault,
   onSelectClubCategory,
   onSelectPathwayTrack,
   onSelectGuideCategory,
@@ -71,7 +81,7 @@ export function OverviewDashboard({
     clubCategories.length - topClubCategories.length,
   );
 
-  const topPathwayTracks = pathwayTracks.slice(0, MAX_PILLAR_HIGHLIGHTS);
+  const topPathwayTracks = pathwayTracks.slice(0, 2);
   const remainingPathwayTracks = Math.max(
     0,
     pathwayTracks.length - topPathwayTracks.length,
@@ -176,11 +186,12 @@ export function OverviewDashboard({
               </div>
 
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Explore course acceleration policies, AP &amp; Honors
-                progressions, EMCC / BOCES career tracks, and course catalogs.
+                Explore course acceleration, 4-year course planning, EMCC /
+                BOCES career tracks, and{" "}
+                {studyVaultCount} moderated study resources.
               </p>
 
-              {/* Up to 3 concise clickable highlight tags */}
+              {/* Up to 3 concise clickable highlight tags (top 2 tracks + Study Vault) */}
               <div className="mt-4 flex flex-wrap items-center gap-1.5">
                 {topPathwayTracks.map((track) => (
                   <button
@@ -192,6 +203,13 @@ export function OverviewDashboard({
                     {track.name}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={onOpenStudyVault}
+                  className="inline-flex min-h-[30px] items-center rounded-lg border border-gold/60 bg-gold-light px-2.5 py-1 text-xs font-bold text-navy-dark transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                >
+                  Study Vault
+                </button>
                 {remainingPathwayTracks > 0 && (
                   <button
                     type="button"
@@ -327,6 +345,13 @@ export function OverviewDashboard({
           </div>
         </div>
       </section>
+
+      {/* 2026–2027 Breaks, Exams & Seasonal Key Dates */}
+      <KeyDatesSection
+        records={keyDates}
+        fetchedAt={fetchedAt}
+        onOpenRecord={onOpenRecord}
+      />
 
       {/* Zone 2: Most Common Tasks — Clean 2-Column Desktop / Stacked Mobile Grid */}
       <section

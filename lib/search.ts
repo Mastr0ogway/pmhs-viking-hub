@@ -151,6 +151,18 @@ export const SEARCH_ALIASES: ReadonlyArray<{
     terms: ["varsity"],
     expandsTo: ["varsity"],
   },
+  {
+    terms: ["break", "breaks", "vacation", "no school", "holiday", "recess"],
+    expandsTo: ["recess", "no school", "break", "holiday"],
+  },
+  {
+    terms: ["regents", "finals", "exam", "exams"],
+    expandsTo: ["regents", "exam", "exams"],
+  },
+  {
+    terms: ["study", "study notes", "exam prep", "test prep", "review"],
+    expandsTo: ["study", "practice", "review", "exam"],
+  },
 ];
 
 export const QUICK_SEARCHES = [
@@ -193,7 +205,10 @@ function makeField(
 }
 
 export function buildSearchIndex(
-  data: Pick<HubDataPayload, "clubs" | "pathways" | "guides" | "athletics">,
+  data: Pick<
+    HubDataPayload,
+    "clubs" | "pathways" | "guides" | "athletics" | "keyDates" | "studyVault"
+  >,
 ): SearchIndex {
   const documents: IndexedDocument[] = [];
 
@@ -234,6 +249,47 @@ export function buildSearchIndex(
         makeField("Grades", pathway.Grade_Levels, 3),
         makeField("Prerequisites", pathway.Prerequisites_And_Eligibility, 2),
         makeField("Details", pathway.Description_And_Details, 1),
+      ],
+    });
+  }
+
+  for (const keyDate of data.keyDates) {
+    const ref: HubRecordRef = { kind: "keyDate", record: keyDate };
+    documents.push({
+      id: getRecordId(ref),
+      ref,
+      title: getRecordTitle(ref),
+      category: getRecordCategory(ref),
+      subtitle: getRecordSubtitle(ref),
+      defaultSnippet: keyDate.Details,
+      fields: [
+        makeField("Event", keyDate.Title, 10, true),
+        makeField("Date", keyDate.Display_Date, 6),
+        makeField("Category", keyDate.Category, 5),
+        makeField("Details", keyDate.Details, 3),
+        makeField("Start Date", keyDate.Start_Date, 2),
+        makeField("Event ID", keyDate.Event_ID, 2),
+      ],
+    });
+  }
+
+  for (const resource of data.studyVault) {
+    const ref: HubRecordRef = { kind: "study", record: resource };
+    documents.push({
+      id: getRecordId(ref),
+      ref,
+      title: getRecordTitle(ref),
+      category: getRecordCategory(ref),
+      subtitle: getRecordSubtitle(ref),
+      defaultSnippet: resource.Student_Tips_And_Advice,
+      fields: [
+        makeField("Course", resource.Course_Name, 10, true),
+        makeField("Resource", resource.Resource_Title, 9, true),
+        makeField("Department", resource.Department, 5),
+        makeField("Resource Type", resource.Resource_Type, 4),
+        makeField("Student Tips", resource.Student_Tips_And_Advice, 3),
+        makeField("Moderated By", resource.Contributor_Role, 2),
+        makeField("Resource ID", resource.Resource_ID, 2),
       ],
     });
   }
@@ -511,7 +567,9 @@ export function searchHub(
 
   const sectionOrder: readonly HubRecordKind[] = [
     "guide",
+    "keyDate",
     "pathway",
+    "study",
     "athletics",
     "club",
   ];

@@ -3,7 +3,9 @@ import type {
   AcademicPathwayRecord,
   AthleticsRecord,
   ClubRecord,
+  KeyDateRecord,
   StudentActionGuideRecord,
+  StudyResourceRecord,
 } from "@/types/hub";
 
 export type HubView =
@@ -27,7 +29,9 @@ export type HubRecordRef =
   | { kind: "club"; record: ClubRecord }
   | { kind: "pathway"; record: AcademicPathwayRecord }
   | { kind: "guide"; record: StudentActionGuideRecord }
-  | { kind: "athletics"; record: AthleticsRecord };
+  | { kind: "athletics"; record: AthleticsRecord }
+  | { kind: "keyDate"; record: KeyDateRecord }
+  | { kind: "study"; record: StudyResourceRecord };
 
 export type HubRecordKind = HubRecordRef["kind"];
 
@@ -35,19 +39,25 @@ export const KIND_TO_VIEW: Record<HubRecordKind, HubView> = {
   club: "clubs",
   athletics: "clubs",
   pathway: "pathways",
+  study: "pathways",
   guide: "guides",
+  keyDate: "overview",
 };
 
 export const KIND_LABEL: Record<HubRecordKind, string> = {
   club: "Club & Activity",
   athletics: "PMHS Athletics",
   pathway: "Academic Pathway",
+  study: "Study Vault Resource",
   guide: "Student Action Guide",
+  keyDate: "Key Date & Break",
 };
 
 export const KIND_GROUP_HEADING: Record<HubRecordKind, string> = {
   guide: "Student Action Guides",
+  keyDate: "2026–2027 Key Dates",
   pathway: "Academic Pathways",
+  study: "Student Study Vault",
   athletics: "PMHS Athletics",
   club: "Clubs & Activities",
 };
@@ -66,6 +76,10 @@ export function getRecordId(ref: HubRecordRef): string {
       return ref.record.Guide_ID;
     case "athletics":
       return ref.record.Sport_ID;
+    case "keyDate":
+      return ref.record.Event_ID;
+    case "study":
+      return ref.record.Resource_ID;
   }
 }
 
@@ -79,6 +93,10 @@ export function getRecordTitle(ref: HubRecordRef): string {
       return ref.record.Task_Title;
     case "athletics":
       return ref.record.Sport_Name;
+    case "keyDate":
+      return ref.record.Title;
+    case "study":
+      return `${ref.record.Course_Name} — ${ref.record.Resource_Title}`;
   }
 }
 
@@ -92,6 +110,10 @@ export function getRecordCategory(ref: HubRecordRef): string {
       return ref.record.Category;
     case "athletics":
       return ref.record.Season;
+    case "keyDate":
+      return ref.record.Category;
+    case "study":
+      return ref.record.Resource_Type;
   }
 }
 
@@ -105,6 +127,10 @@ export function getRecordUrl(ref: HubRecordRef): string {
       return ref.record.Official_URL;
     case "athletics":
       return ref.record.Official_Source_URL;
+    case "keyDate":
+      return ref.record.Official_URL;
+    case "study":
+      return ref.record.Resource_URL;
   }
 }
 
@@ -118,10 +144,14 @@ export function getRecordSubtitle(ref: HubRecordRef): string {
       return `${ref.record.Office_Or_Room} · ${ref.record.Target_Audience}`;
     case "athletics":
       return `${ref.record.Season} · ${ref.record.School_Scope}`;
+    case "keyDate":
+      return `${ref.record.Display_Date} · ${ref.record.Category}`;
+    case "study":
+      return `${ref.record.Department} · ${ref.record.Contributor_Role}`;
   }
 }
 
-export type PathwaysMode = "browse" | "planner";
+export type PathwaysMode = "browse" | "planner" | "study";
 
 export interface ParsedHubHash {
   view: HubView | null;
@@ -168,6 +198,9 @@ export function formatRecordHash(ref: HubRecordRef): string {
   if (ref.kind === "athletics") {
     return formatActivitiesHash({ mode: "athletics", recordId: id });
   }
+  if (ref.kind === "study") {
+    return formatPathwaysHash({ mode: "study", recordId: id });
+  }
   const view = KIND_TO_VIEW[ref.kind];
   return `#${view}?id=${encodeURIComponent(id)}`;
 }
@@ -177,8 +210,8 @@ export function formatPathwaysHash(options: {
   recordId?: string | null;
 }): string {
   const params = new URLSearchParams();
-  if (options.mode === "planner") {
-    params.set("mode", "planner");
+  if (options.mode === "planner" || options.mode === "study") {
+    params.set("mode", options.mode);
   }
   const trimmedId = options.recordId?.trim() ?? "";
   if (trimmedId) {
@@ -218,6 +251,8 @@ export function findRecordById(
     pathways: readonly AcademicPathwayRecord[];
     guides: readonly StudentActionGuideRecord[];
     athletics?: readonly AthleticsRecord[];
+    keyDates?: readonly KeyDateRecord[];
+    studyVault?: readonly StudyResourceRecord[];
   },
   id: string,
 ): HubRecordRef | null {
@@ -238,6 +273,16 @@ export function findRecordById(
     (p) => p.Pathway_ID.trim().toUpperCase() === normalized,
   );
   if (pathway) return { kind: "pathway", record: pathway };
+
+  const study = (data.studyVault ?? []).find(
+    (s) => s.Resource_ID.trim().toUpperCase() === normalized,
+  );
+  if (study) return { kind: "study", record: study };
+
+  const keyDate = (data.keyDates ?? []).find(
+    (k) => k.Event_ID.trim().toUpperCase() === normalized,
+  );
+  if (keyDate) return { kind: "keyDate", record: keyDate };
 
   const guide = data.guides.find(
     (g) => g.Guide_ID.trim().toUpperCase() === normalized,
@@ -344,6 +389,25 @@ function getRecordCorpus(ref: HubRecordRef): string {
       ]
         .join(" ")
         .toLowerCase();
+    case "keyDate":
+      return [
+        ref.record.Title,
+        ref.record.Category,
+        ref.record.Display_Date,
+        ref.record.Details,
+      ]
+        .join(" ")
+        .toLowerCase();
+    case "study":
+      return [
+        ref.record.Course_Name,
+        ref.record.Department,
+        ref.record.Resource_Title,
+        ref.record.Resource_Type,
+        ref.record.Student_Tips_And_Advice,
+      ]
+        .join(" ")
+        .toLowerCase();
   }
 }
 
@@ -359,9 +423,8 @@ function isVarsityClub(club: ClubRecord): boolean {
 }
 
 /**
- * Dynamically discovers related clubs, athletics teams, academic pathways, and student action guides
- * from the live dataset based on cross-referenced titles, shared rooms, shared advisors,
- * shared seasons, and shared academic/service topics.
+ * Dynamically discovers related clubs, athletics teams, academic pathways, study resources,
+ * key dates, and student action guides from the live dataset.
  */
 export function findRelatedRecords(
   target: HubRecordRef,
@@ -370,6 +433,8 @@ export function findRelatedRecords(
     pathways: readonly AcademicPathwayRecord[];
     guides: readonly StudentActionGuideRecord[];
     athletics?: readonly AthleticsRecord[];
+    keyDates?: readonly KeyDateRecord[];
+    studyVault?: readonly StudyResourceRecord[];
   },
   limit = 4,
 ): RelatedRecordMatch[] {
@@ -380,6 +445,12 @@ export function findRelatedRecords(
     ...data.guides.map((record): HubRecordRef => ({ kind: "guide", record })),
     ...data.pathways.map(
       (record): HubRecordRef => ({ kind: "pathway", record }),
+    ),
+    ...(data.studyVault ?? []).map(
+      (record): HubRecordRef => ({ kind: "study", record }),
+    ),
+    ...(data.keyDates ?? []).map(
+      (record): HubRecordRef => ({ kind: "keyDate", record }),
     ),
     ...(data.athletics ?? []).map(
       (record): HubRecordRef => ({ kind: "athletics", record }),
@@ -556,6 +627,102 @@ export function findRelatedRecords(
       } else if (candidate.kind === "athletics") {
         score += 12;
         reason = `${candidate.record.Season} PMHS athletics team`;
+      }
+    }
+
+    // 8. Study Vault <-> Matching Department Academic Pathways & Exam Key Dates
+    if (target.kind === "study") {
+      const targetDept = target.record.Department.trim().toLowerCase();
+      if (
+        candidate.kind === "pathway" &&
+        candidate.record.Department.trim().toLowerCase() === targetDept
+      ) {
+        const courseWords = target.record.Course_Name.toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length >= 4);
+        const mentionsCourse = courseWords.some((w) =>
+          candidateCorpus.includes(w),
+        );
+        score += mentionsCourse ? 34 : 26;
+        reason = `Matching ${target.record.Department} course sequence`;
+      } else if (candidate.kind === "keyDate") {
+        const isRegentsStudy = /\bregents\b/i.test(target.record.Course_Name);
+        const isApStudy = /\bap\b/i.test(target.record.Course_Name);
+        if (isRegentsStudy && /\bregents\b/i.test(candidate.record.Title)) {
+          score += 22;
+          reason = `Upcoming ${candidate.record.Display_Date} Regents window`;
+        } else if (isApStudy && /\bap\b/i.test(candidate.record.Title)) {
+          score += 22;
+          reason = `Upcoming ${candidate.record.Display_Date} AP exam window`;
+        }
+      } else if (
+        candidate.kind === "study" &&
+        candidate.record.Department.trim().toLowerCase() === targetDept
+      ) {
+        score += 10;
+        reason = `More ${target.record.Department} study resources`;
+      }
+    } else if (target.kind === "pathway" && candidate.kind === "study") {
+      if (
+        candidate.record.Department.trim().toLowerCase() ===
+        target.record.Department.trim().toLowerCase()
+      ) {
+        score += 20;
+        reason = reason || `Moderated ${target.record.Department} study resource`;
+      }
+    }
+
+    // 9. Key Dates <-> Exam Study Vault, Course Selection & Sports Registration Guides
+    if (target.kind === "keyDate") {
+      const titleLower = target.record.Title.toLowerCase();
+      if (titleLower.includes("regents")) {
+        if (
+          candidate.kind === "study" &&
+          /\bregents\b/i.test(candidate.record.Course_Name)
+        ) {
+          score += 30;
+          reason = "Moderated Regents exam archive & study tips";
+        }
+      } else if (/\bap\b/i.test(titleLower)) {
+        if (
+          candidate.kind === "study" &&
+          /\bap\b/i.test(candidate.record.Course_Name)
+        ) {
+          score += 28;
+          reason = "Moderated AP practice bank & FRQ tips";
+        }
+      }
+
+      if (titleLower.includes("course selection")) {
+        if (
+          candidate.kind === "guide" &&
+          candidateCorpus.includes("course selection")
+        ) {
+          score += 32;
+          reason = "Step-by-step course selection & acceleration consultation";
+        } else if (
+          candidate.kind === "pathway" &&
+          candidateCorpus.includes("program of studies")
+        ) {
+          score += 26;
+          reason = "Master PCSD Program of Studies & course sequences";
+        }
+      }
+
+      if (titleLower.includes("sports registration")) {
+        if (
+          candidate.kind === "guide" &&
+          isAthleticsRegistrationGuide(candidate.record)
+        ) {
+          score += 36;
+          reason = "Step-by-step athletics registration & medical clearance";
+        } else if (
+          candidate.kind === "athletics" &&
+          candidate.record.Season.trim().toLowerCase() === "spring"
+        ) {
+          score += 14;
+          reason = "Spring PMHS athletics team";
+        }
       }
     }
 
