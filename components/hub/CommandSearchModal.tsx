@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  CalendarRange,
   Compass,
   CornerDownLeft,
   GraduationCap,
@@ -51,6 +52,7 @@ interface CommandSearchModalProps {
   onClose: () => void;
   onSelectRecord: (ref: HubRecordRef) => void;
   onSelectView: (view: HubView) => void;
+  onOpenCoursePlanner: () => void;
   searchIndex: SearchIndex;
   quickChips: readonly QuickChipItem[];
   clubs: readonly ClubRecord[];
@@ -60,7 +62,7 @@ interface CommandSearchModalProps {
 
 interface NavJumpCommand {
   id: string;
-  view: HubView;
+  action: "pathfinder" | "course-planner";
   title: string;
   subtitle: string;
   badge: string;
@@ -69,11 +71,19 @@ interface NavJumpCommand {
 const EMPTY_QUERY_JUMP_COMMANDS: readonly NavJumpCommand[] = [
   {
     id: "jump-pathfinder",
-    view: "pathfinder",
+    action: "pathfinder",
     title: "Find Your Path",
     subtitle:
       "Match your interests, strengths & career goals to live PMHS clubs, pathways & guides",
     badge: "Explorer",
+  },
+  {
+    id: "jump-course-planner",
+    action: "course-planner",
+    title: "4-Year Course Block Planner",
+    subtitle:
+      "Drag & drop or 1-tap swap PMHS core, AP/Honors, electives & EMCC courses for Grades 9–12",
+    badge: "Grades 9–12",
   },
 ];
 
@@ -105,6 +115,7 @@ export function CommandSearchModal({
   onClose,
   onSelectRecord,
   onSelectView,
+  onOpenCoursePlanner,
   searchIndex,
   quickChips,
   clubs,
@@ -217,10 +228,18 @@ export function CommandSearchModal({
     el?.scrollIntoView({ block: "nearest" });
   }, [activeEntry, open]);
 
+  function triggerJumpCommand(command: NavJumpCommand) {
+    onClose();
+    if (command.action === "course-planner") {
+      onOpenCoursePlanner();
+      return;
+    }
+    onSelectView("pathfinder");
+  }
+
   function handleActivateEntry(entry: PaletteFlatEntry) {
     if (entry.type === "nav") {
-      onClose();
-      onSelectView(entry.command.view);
+      triggerJumpCommand(entry.command);
       return;
     }
     onSelectRecord(entry.item.ref);
@@ -433,10 +452,7 @@ export function CommandSearchModal({
                               role="option"
                               aria-selected={isSelected}
                               onMouseEnter={() => setActiveIndex(entryIndex)}
-                              onClick={() => {
-                                onClose();
-                                onSelectView(cmd.view);
-                              }}
+                              onClick={() => triggerJumpCommand(cmd)}
                               className={cn(
                                 "group flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors focus:outline-none",
                                 isSelected
@@ -453,13 +469,23 @@ export function CommandSearchModal({
                                       : "border-slate-200 bg-surface text-navy",
                                   )}
                                 >
-                                  <Compass
-                                    className={cn(
-                                      "h-4 w-4 shrink-0",
-                                      isSelected ? "text-gold" : "text-navy",
-                                    )}
-                                    aria-hidden="true"
-                                  />
+                                  {cmd.action === "course-planner" ? (
+                                    <CalendarRange
+                                      className={cn(
+                                        "h-4 w-4 shrink-0",
+                                        isSelected ? "text-gold" : "text-navy",
+                                      )}
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Compass
+                                      className={cn(
+                                        "h-4 w-4 shrink-0",
+                                        isSelected ? "text-gold" : "text-navy",
+                                      )}
+                                      aria-hidden="true"
+                                    />
+                                  )}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-2">

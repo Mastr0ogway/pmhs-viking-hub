@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useDialogFocusTrap } from "@/components/hub/ui/useDialogFocusTrap";
 import { formatEasternTimestamp } from "@/lib/format";
+import { COURSE_PLAN_STORAGE_KEY } from "@/lib/course-planner";
 import { GUIDE_PROGRESS_STORAGE_KEY } from "@/lib/guide-progress";
 import { ISR_REVALIDATE_SECONDS } from "@/lib/hub-config";
 
@@ -410,19 +411,24 @@ export function AdminMaintenanceModal({
                         className="h-4 w-4 text-gold"
                         aria-hidden="true"
                       />
-                      <span>On-Device Checklist Storage Only</span>
+                      <span>On-Device Storage Only (Zero Cookies)</span>
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                      Action guide checklist progress is stored solely on the
-                      visitor&apos;s own device via one browser{" "}
+                      Student checklist progress and personal 4-year course
+                      drafts are stored solely on the visitor&apos;s own device
+                      via two browser{" "}
                       <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-navy">
                         localStorage
                       </code>{" "}
-                      key (
+                      keys (
                       <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-navy">
                         {GUIDE_PROGRESS_STORAGE_KEY}
+                      </code>{" "}
+                      and{" "}
+                      <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-navy">
+                        {COURSE_PLAN_STORAGE_KEY}
                       </code>
-                      ) and is never transmitted anywhere.
+                      )—never sent over the network.
                     </p>
                   </div>
 

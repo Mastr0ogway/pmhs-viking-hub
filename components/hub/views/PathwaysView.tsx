@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   BookOpen,
+  CalendarRange,
   CheckCircle2,
   GitBranch,
   GraduationCap,
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { CategoryPill } from "@/components/hub/ui/CategoryPill";
+import { CourseBlockPlanner } from "@/components/hub/ui/CourseBlockPlanner";
 import { CourseProgressionFlowchart } from "@/components/hub/ui/CourseProgressionFlowchart";
 import { SectionHeader } from "@/components/hub/ui/SectionHeader";
 import {
@@ -22,11 +24,13 @@ import {
   parseStructuredProgramList,
   tallyByField,
 } from "@/lib/format";
-import type { HubRecordRef } from "@/lib/hub-records";
+import type { HubRecordRef, PathwaysMode } from "@/lib/hub-records";
 import type { AcademicPathwayRecord } from "@/types/hub";
 
 interface PathwaysViewProps {
   records: readonly AcademicPathwayRecord[];
+  mode: PathwaysMode;
+  onModeChange: (mode: PathwaysMode) => void;
   selectedTrack: string;
   onSelectTrack: (track: string) => void;
   onOpenRecord: (ref: HubRecordRef) => void;
@@ -35,6 +39,8 @@ interface PathwaysViewProps {
 
 export function PathwaysView({
   records,
+  mode,
+  onModeChange,
   selectedTrack,
   onSelectTrack,
   onOpenRecord,
@@ -115,17 +121,84 @@ export function PathwaysView({
 
   return (
     <div className="space-y-6">
-      <SectionHeader
-        eyebrow="Curriculum & Course Progression"
-        title="Academic Pathways & Acceleration"
-        description="Explore Pittsford Mendon course acceleration policies, AP & Honors progressions, Social Studies electives, BOCES / EMCC career programs, and the master Program of Studies."
-        count={records.length}
-        countLabel="pathways"
-        icon={<GraduationCap className="h-6 w-6" aria-hidden="true" />}
-        onOpenSearch={() => onOpenSearch("")}
-      />
+      <div className="no-print">
+        <SectionHeader
+          eyebrow="Curriculum & Course Progression"
+          title="Academic Pathways & Acceleration"
+          description="Explore Pittsford Mendon course acceleration policies, AP & Honors progressions across all core departments, electives, BOCES / EMCC career programs, and build an interactive Grade 9–12 course draft."
+          count={records.length}
+          countLabel="pathways"
+          icon={<GraduationCap className="h-6 w-6" aria-hidden="true" />}
+          onOpenSearch={() => onOpenSearch("")}
+        />
+      </div>
 
-      {/* Department, Track & Instant Search Filter Bar */}
+      {/* 2-Mode Switcher: Browse Pathways & Policies vs. Interactive 4-Year Planner */}
+      <div
+        role="tablist"
+        aria-label="Academic Pathways Mode"
+        className="no-print grid grid-cols-1 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-2xs sm:grid-cols-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "browse"}
+          onClick={() => onModeChange("browse")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+            mode === "browse"
+              ? "bg-navy text-white shadow-xs"
+              : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
+          }`}
+        >
+          <GraduationCap
+            className={`h-4 w-4 ${mode === "browse" ? "text-gold" : "text-navy"}`}
+            aria-hidden="true"
+          />
+          <span>Browse Pathways &amp; Policies</span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold ${
+              mode === "browse"
+                ? "bg-gold text-navy-dark"
+                : "bg-navy/10 text-navy"
+            }`}
+          >
+            {records.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "planner"}
+          onClick={() => onModeChange("planner")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:text-sm ${
+            mode === "planner"
+              ? "bg-navy text-white shadow-xs"
+              : "bg-transparent text-slate-600 hover:bg-surface hover:text-navy"
+          }`}
+        >
+          <CalendarRange
+            className={`h-4 w-4 ${mode === "planner" ? "text-gold" : "text-navy"}`}
+            aria-hidden="true"
+          />
+          <span>Interactive 4-Year Planner</span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+              mode === "planner"
+                ? "bg-gold text-navy-dark"
+                : "border border-gold/60 bg-gold-light text-navy-dark"
+            }`}
+          >
+            Grades 9–12
+          </span>
+        </button>
+      </div>
+
+      {mode === "planner" ? (
+        <CourseBlockPlanner pathways={records} onOpenRecord={onOpenRecord} />
+      ) : (
+        <>
+          {/* Department, Track & Instant Search Filter Bar */}
       <section
         aria-label="Academic Pathway Filters"
         className="no-print space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs"
@@ -541,6 +614,8 @@ export function PathwaysView({
             );
           })}
         </motion.div>
+      )}
+        </>
       )}
     </div>
   );

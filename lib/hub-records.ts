@@ -104,17 +104,20 @@ export function getRecordSubtitle(ref: HubRecordRef): string {
   }
 }
 
+export type PathwaysMode = "browse" | "planner";
+
 export interface ParsedHubHash {
   view: HubView | null;
   recordId: string | null;
   topic: string | null;
   query: string | null;
+  mode: string | null;
 }
 
 export function parseHubHash(rawHash: string): ParsedHubHash {
   const cleaned = rawHash.replace(/^#/, "").trim();
   if (!cleaned) {
-    return { view: null, recordId: null, topic: null, query: null };
+    return { view: null, recordId: null, topic: null, query: null, mode: null };
   }
   const [viewPart, queryPart] = cleaned.split("?");
   const normalizedView = viewPart?.trim().toLowerCase() ?? "";
@@ -123,13 +126,30 @@ export function parseHubHash(rawHash: string): ParsedHubHash {
   const recordId = params.get("id")?.trim() || null;
   const topic = params.get("topic")?.trim().toLowerCase() || null;
   const query = params.get("q")?.trim() || null;
-  return { view, recordId, topic, query };
+  const mode = params.get("mode")?.trim().toLowerCase() || null;
+  return { view, recordId, topic, query, mode };
 }
 
 export function formatRecordHash(ref: HubRecordRef): string {
   const view = KIND_TO_VIEW[ref.kind];
   const id = getRecordId(ref);
   return `#${view}?id=${encodeURIComponent(id)}`;
+}
+
+export function formatPathwaysHash(options: {
+  mode?: PathwaysMode;
+  recordId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (options.mode === "planner") {
+    params.set("mode", "planner");
+  }
+  const trimmedId = options.recordId?.trim() ?? "";
+  if (trimmedId) {
+    params.set("id", trimmedId);
+  }
+  const serialized = params.toString();
+  return serialized ? `#pathways?${serialized}` : "#pathways";
 }
 
 export function formatPathfinderHash(options: {

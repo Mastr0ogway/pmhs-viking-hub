@@ -92,7 +92,9 @@ export function parseProgressionSteps(rawText: string): ProgressionStep[] {
       .map((opt) => opt.trim())
       .filter(Boolean);
 
-    const hasAcceleratedOption = /\b(AP|Honors|Accelerated)\b/i.test(courseText);
+    const hasAcceleratedOption = /\b(AP|Honors|Accelerated|Dual[- ]Credit)\b/i.test(
+      courseText,
+    );
 
     return {
       stepNumber: idx + 1,
@@ -155,6 +157,18 @@ export function parseStructuredProgramList(
   }
   if (current.trim()) {
     items.push(current.trim());
+  }
+
+  // Handle concise two-item lists joined only by "and" without commas
+  // (e.g., "Electives include Creative Writing and Public Speaking.")
+  // without disturbing comma-separated items like "Law and Justice".
+  if (items.length === 1) {
+    const twoItemMatch = items[0].match(
+      /^([A-Z][^,]+?)\s+and\s+([A-Z][^,]+?)\.?$/,
+    );
+    if (twoItemMatch) {
+      items.splice(0, 1, twoItemMatch[1].trim(), twoItemMatch[2].trim());
+    }
   }
 
   const cleanedItems = items

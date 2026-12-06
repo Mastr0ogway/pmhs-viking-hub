@@ -32,9 +32,30 @@ body {
   display: none;
 }
 
+.planner-print-only {
+  display: none;
+}
+
 @media print {
   .no-print {
     display: none !important;
+  }
+
+  .planner-print-only {
+    display: block !important;
+  }
+
+  .planner-print-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .planner-print-col,
+  .planner-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
   }
 
   body {

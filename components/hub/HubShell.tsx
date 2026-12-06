@@ -17,12 +17,14 @@ import { formatEasternTimestamp, parseGuideSteps } from "@/lib/format";
 import {
   findRecordById,
   formatPathfinderHash,
+  formatPathwaysHash,
   formatRecordHash,
   getRecordId,
   KIND_TO_VIEW,
   parseHubHash,
   type HubRecordRef,
   type HubView,
+  type PathwaysMode,
 } from "@/lib/hub-records";
 import {
   DEFAULT_PATHFINDER_TOPIC,
@@ -53,6 +55,7 @@ export function HubShell({ data }: HubShellProps) {
   const [clubFilterQuery, setClubFilterQuery] = useState<string>("");
   const [selectedPathwayTrack, setSelectedPathwayTrack] =
     useState<string>("ALL");
+  const [pathwaysMode, setPathwaysMode] = useState<PathwaysMode>("browse");
   const [selectedGuideCategory, setSelectedGuideCategory] =
     useState<string>("ALL");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -108,10 +111,31 @@ export function HubShell({ data }: HubShellProps) {
         pushHash(targetHash);
         return;
       }
+      if (view === "pathways") {
+        setPathwaysMode("browse");
+        pushHash("#pathways");
+        return;
+      }
       pushHash(view === "overview" ? "" : `#${view}`);
     },
     [pathfinderQuery, pathfinderTopic, pushHash],
   );
+
+  const handleSelectPathwaysMode = useCallback(
+    (nextMode: PathwaysMode) => {
+      setPathwaysMode(nextMode);
+      setPreviewRecord(null);
+      pushHash(formatPathwaysHash({ mode: nextMode, recordId: null }), false);
+    },
+    [pushHash],
+  );
+
+  const handleOpenCoursePlanner = useCallback(() => {
+    setActiveView("pathways");
+    setPathwaysMode("planner");
+    setPreviewRecord(null);
+    pushHash(formatPathwaysHash({ mode: "planner", recordId: null }));
+  }, [pushHash]);
 
   const handleOpenPathfinder = useCallback(
     (topicSlug?: PathfinderTopicSlug) => {
@@ -178,6 +202,7 @@ export function HubShell({ data }: HubShellProps) {
   const handleSelectPathwayTrackFromOverview = useCallback(
     (track: string) => {
       setSelectedPathwayTrack(track);
+      setPathwaysMode("browse");
       setActiveView("pathways");
       setPreviewRecord(null);
       pushHash("#pathways");
@@ -221,14 +246,30 @@ export function HubShell({ data }: HubShellProps) {
   }, []);
 
   const handleSelectRecord = useCallback(
-    (ref: HubRecordRef, options?: { preservePathfinder?: boolean }) => {
+    (
+      ref: HubRecordRef,
+      options?: {
+        preservePathfinder?: boolean;
+        preservePathwaysPlanner?: boolean;
+      },
+    ) => {
       const wasDrawerAlreadyOpen = previewRecord !== null;
       const stayInPathfinder =
         Boolean(options?.preservePathfinder) ||
         (wasDrawerAlreadyOpen && activeView === "pathfinder");
+      const stayInPlanner =
+        !stayInPathfinder &&
+        (Boolean(options?.preservePathwaysPlanner) ||
+          (wasDrawerAlreadyOpen &&
+            activeView === "pathways" &&
+            pathwaysMode === "planner"));
 
-      if (!stayInPathfinder) {
-        setActiveView(KIND_TO_VIEW[ref.kind]);
+      if (!stayInPathfinder && !stayInPlanner) {
+        const targetView = KIND_TO_VIEW[ref.kind];
+        setActiveView(targetView);
+        if (targetView === "pathways") {
+          setPathwaysMode("browse");
+        }
       }
       setSearchOpen(false);
       setAdminModalOpen(false);
@@ -242,7 +283,12 @@ export function HubShell({ data }: HubShellProps) {
               query: trimmedQuery || null,
               recordId: getRecordId(ref),
             })
-          : formatRecordHash(ref);
+          : stayInPlanner
+            ? formatPathwaysHash({
+                mode: "planner",
+                recordId: getRecordId(ref),
+              })
+            : formatRecordHash(ref);
 
         const nextUrl = `${window.location.pathname}${window.location.search}${recordHash}`;
         if (wasDrawerAlreadyOpen) {
@@ -254,7 +300,7 @@ export function HubShell({ data }: HubShellProps) {
         }
       }
     },
-    [previewRecord, activeView, pathfinderQuery, pathfinderTopic],
+    [previewRecord, activeView, pathwaysMode, pathfinderQuery, pathfinderTopic],
   );
 
   const handleOpenRecordFromPathfinder = useCallback(
@@ -262,6 +308,17 @@ export function HubShell({ data }: HubShellProps) {
       handleSelectRecord(ref, { preservePathfinder: true });
     },
     [handleSelectRecord],
+  );
+
+  const handleOpenRecordFromPathways = useCallback(
+    (ref: HubRecordRef) => {
+      if (pathwaysMode === "planner") {
+        handleSelectRecord(ref, { preservePathwaysPlanner: true });
+        return;
+      }
+      handleSelectRecord(ref);
+    },
+    [handleSelectRecord, pathwaysMode],
   );
 
   const handleCloseDrawer = useCallback(() => {
@@ -275,15 +332,17 @@ export function HubShell({ data }: HubShellProps) {
               query: trimmedQuery || null,
               recordId: null,
             })
-          : activeView === "overview"
-            ? ""
-            : `#${activeView}`;
+          : activeView === "pathways" && pathwaysMode === "planner"
+            ? formatPathwaysHash({ mode: "planner", recordId: null })
+            : activeView === "overview"
+              ? ""
+              : `#${activeView}`;
 
       const nextUrl = `${window.location.pathname}${window.location.search}${baseHash}`;
       // Replace the URL hash so closing via X / Esc / backdrop strips only ?id= without leaving a zombie drawer entry
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [activeView, pathfinderQuery, pathfinderTopic]);
+  }, [activeView, pathwaysMode, pathfinderQuery, pathfinderTopic]);
 
   // Sync URL hash & browser Back/Forward navigation (supports #view?id=RECORD_ID and #pathfinder?topic=... / ?q=...)
   useEffect(() => {
@@ -295,9 +354,32 @@ export function HubShell({ data }: HubShellProps) {
         return;
       }
 
-      const { view, recordId, topic, query } = parseHubHash(
+      const { view, recordId, topic, query, mode } = parseHubHash(
         window.location.hash,
       );
+
+      if (view === "pathways" && mode === "planner") {
+        const matched = recordId
+          ? findRecordById({ clubs, pathways, guides }, recordId)
+          : null;
+
+        setActiveView("pathways");
+        setPathwaysMode("planner");
+        setPreviewRecord(matched);
+
+        const cleanHash = formatPathwaysHash({
+          mode: "planner",
+          recordId: matched ? getRecordId(matched) : null,
+        });
+        if (window.location.hash !== cleanHash) {
+          window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}${window.location.search}${cleanHash}`,
+          );
+        }
+        return;
+      }
 
       if (view === "pathfinder") {
         const validTopic = isPathfinderTopicSlug(topic) ? topic : null;
@@ -343,6 +425,9 @@ export function HubShell({ data }: HubShellProps) {
           const targetView = KIND_TO_VIEW[matched.kind];
           const canonicalHash = formatRecordHash(matched);
           setActiveView(targetView);
+          if (targetView === "pathways") {
+            setPathwaysMode("browse");
+          }
           setPreviewRecord(matched);
           if (window.location.hash !== canonicalHash) {
             window.history.replaceState(
@@ -358,6 +443,9 @@ export function HubShell({ data }: HubShellProps) {
       if (view) {
         const cleanHash = view === "overview" ? "" : `#${view}`;
         setActiveView(view);
+        if (view === "pathways") {
+          setPathwaysMode("browse");
+        }
         setPreviewRecord(null);
         if (window.location.hash !== cleanHash) {
           window.history.replaceState(
@@ -516,9 +604,11 @@ export function HubShell({ data }: HubShellProps) {
             {activeView === "pathways" && (
               <PathwaysView
                 records={pathways}
+                mode={pathwaysMode}
+                onModeChange={handleSelectPathwaysMode}
                 selectedTrack={selectedPathwayTrack}
                 onSelectTrack={setSelectedPathwayTrack}
-                onOpenRecord={handleSelectRecord}
+                onOpenRecord={handleOpenRecordFromPathways}
                 onOpenSearch={(q) => openSearch(q ?? "")}
               />
             )}
@@ -576,6 +666,7 @@ export function HubShell({ data }: HubShellProps) {
           onClose={() => setSearchOpen(false)}
           onSelectRecord={handleSelectRecord}
           onSelectView={selectView}
+          onOpenCoursePlanner={handleOpenCoursePlanner}
           searchIndex={searchIndex}
           quickChips={liveQuickChips}
           clubs={clubs}
